@@ -181,6 +181,45 @@ macOS/Linux에서는 `.venv/bin/python`을 사용하세요. 연결 후 `/mcp`에
 }
 ```
 
+## 원격 서버 (HTTP)
+
+위 연결 방법은 모두 이 PC에서 서버를 직접 실행하는 방식(stdio)입니다. `--http`로 실행하면 같은 트래커를 HTTP 서버로 열어서, 다른 기기의 MCP 클라이언트가 주소로 접속할 수 있습니다. **토큰 인증이 필수이고, 실제 인터넷 배포(호스팅, HTTPS)는 포함하지 않습니다.** 지금 쓰는 데는 로컬 방식으로 충분하니 필요할 때만 쓰세요.
+
+```bash
+job-tracker --generate-token                 # 무작위 토큰 출력 (43자)
+export JOB_TRACKER_TOKEN=<위에서 나온 토큰>      # PowerShell: $env:JOB_TRACKER_TOKEN = "<토큰>"
+job-tracker --http                           # http://127.0.0.1:8000/mcp (--host, --port로 변경)
+```
+
+Claude Code에서는 이렇게 연결합니다([공식 문서](https://code.claude.com/docs/en/mcp)). 토큰이 셸 기록에 남지 않게 주의하세요.
+
+```bash
+claude mcp add --transport http job-tracker-remote http://127.0.0.1:8000/mcp --header "Authorization: Bearer <토큰>"
+```
+
+**무엇이 열리나**
+- 트래커 도구 10개(등록, 상태 변경, 수정, 삭제, 조회, 일정, 마감 임박, 이력, 통계, 오래 기다리는 건)와 `tracker://summary`, `weekly_review` 프롬프트입니다.
+- 열리지 않는 것: OneNote 도구(이 PC의 OneNote 앱에 의존), `export_calendar`(서버 디스크에 파일을 씀), `fetch_job_posting`(서버 쪽 네트워크로 요청이 나가서 SSRF 위험이 있음), URL 등록과 OneNote 동기화 프롬프트입니다. 원격 서버의 안내문도 이에 맞춰 바뀝니다.
+- **허용 목록 방식**이라 앞으로 도구를 추가해도 `remote.py`의 `REMOTE_TOOLS`에 넣기 전에는 원격에 열리지 않습니다. 새 도구가 로컬 전용인지 원격에도 열지 정하도록 테스트가 막아 둡니다.
+
+**인증과 보안**
+- 모든 요청에 `Authorization: Bearer <토큰>`이 필요합니다. 헤더가 없거나 형식이 틀리거나 토큰이 다르면 모두 같은 401입니다. 토큰은 해시끼리 `compare_digest`로 비교하고, 주소(쿼리스트링)에 넣은 토큰은 받지 않습니다.
+- `JOB_TRACKER_TOKEN`이 없거나 32자보다 짧으면 시작하지 않습니다. 토큰은 로그에 남지 않습니다.
+- `GET /healthz`만 인증 없이 `{"status": "ok"}`를 돌려줍니다(Docker 헬스체크용). 데이터는 나가지 않습니다.
+- 기본은 `127.0.0.1`에만 엽니다. 다른 주소로 열면 경고가 나옵니다.
+- `JOB_TRACKER_ALLOWED_HOSTS`(쉼표로 구분, 예: `tracker.example.com`)를 주면 그 `Host` 헤더만 받습니다(DNS 리바인딩 방어). 포트가 붙는 접속은 `tracker.example.com:*` 형태로 적습니다.
+- **HTTPS를 처리하지 않습니다.** 토큰과 지원 현황이 그대로 오가므로 인터넷에 열 때는 반드시 HTTPS를 처리하는 리버스 프록시(Caddy, nginx 등) 뒤에 두세요.
+- 한계: 토큰 하나를 쓰는 1인용입니다(사용자별 계정, 권한 구분, 로그인 시도 제한 없음). 토큰이 43자 무작위 값이라 무차별 대입은 현실적이지 않지만, 유출되면 바꿔야 합니다. 삭제 도구도 원격에서 열려 있고, 회사명 일치 확인과 안내문의 사용자 확인 단계가 안전장치입니다(안내문은 코드로 강제되지 않습니다). 자동 백업은 원격 모드에서도 서버 쪽에서 동작합니다.
+
+**Docker**
+
+```bash
+docker build -t job-tracker-mcp .
+docker run -d --name job-tracker -e JOB_TRACKER_TOKEN=<토큰> -p 127.0.0.1:8000:8000 -v job-tracker-data:/data job-tracker-mcp
+```
+
+DB와 백업은 `/data` 볼륨에 쌓이고, 컨테이너는 root가 아닌 사용자로 실행됩니다. 호스트에 열 때는 위처럼 `127.0.0.1:`을 붙여 루프백에만 연결하세요. 이미지는 GitHub Actions에서 빌드하고 헬스체크, 토큰 거부, 정상 호출까지 확인합니다(이 PC에서는 Docker로 직접 돌려 보지 못했습니다). 토큰을 `-e`로 넘기면 `docker inspect`에 보이니, 운영할 때는 `--env-file`이나 시크릿 기능을 쓰세요.
+
 ## 디버깅
 
 ```bash
@@ -197,7 +236,9 @@ src/job_tracker/
   onenote.py  OneNote 읽기 전용 연동 (허용 섹션만, PowerShell COM 브리지)
   calendar_export.py  마감일/일정을 iCalendar(.ics) 파일로 내보내기 (표준 라이브러리만)
   backup.py   DB 하루 한 번 스냅샷 백업과 오래된 백업 정리 (표준 라이브러리만)
-tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calendar_export.py, test_backup.py
+  remote.py   HTTP 모드: 토큰 인증 미들웨어, 원격에 열 도구 허용 목록, 실행
+tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calendar_export.py, test_backup.py, test_remote.py
+Dockerfile  원격 모드 이미지 (.github/workflows/ci.yml이 빌드와 동작을 확인)
 ```
 
 설계 메모:
@@ -214,4 +255,5 @@ tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calenda
 - [ ] 구글 캘린더 / Notion 직접 연동 (자동 동기화)
 - [x] 단계별 통과율 통계
 - [x] DB 자동 백업
-- [ ] 원격 서버(Streamable HTTP), 인증, Docker
+- [x] 원격 서버 형태(Streamable HTTP, 토큰 인증, Docker)
+- [ ] 실제 호스팅(HTTPS), 사용자별 계정
