@@ -88,3 +88,41 @@ def test_register_prompt_includes_url_and_same_workflow():
     assert url in text
     assert server.POSTING_WORKFLOW in text  # 안내문과 같은 절차를 쓴다
     assert "확인 없이 등록하지 않습니다" in text
+
+
+# --- 수정/삭제 도구 ----------------------------------------------------------
+
+
+def test_update_and_delete_tools_via_server(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOB_TRACKER_DB", str(tmp_path / "t.db"))
+    app = server.add_application("카카오", "백엔드", deadline="2026-12-20")
+    upd = _in_new_thread(server.update_application, app["id"], memo="수정됨", deadline="")
+    assert upd["memo"] == "수정됨" and upd["deadline"] is None
+    with pytest.raises(ToolError, match="삭제하지 않았습니다"):
+        _in_new_thread(server.delete_application, app["id"], "네이버")
+    assert len(server.list_applications()) == 1
+    res = _in_new_thread(server.delete_application, app["id"], "카카오")
+    assert res["deleted"]["company"] == "카카오" and server.list_applications() == []
+
+
+def test_update_application_errors_become_tool_errors(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOB_TRACKER_DB", str(tmp_path / "t.db"))
+    with pytest.raises(ToolError, match="없습니다"):
+        server.update_application(999, memo="x")
+    with pytest.raises(ToolError, match="없습니다"):
+        server.delete_application(999, "카카오")
+
+
+def test_destructive_hint_only_on_delete():
+    import asyncio
+
+    tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    assert tools["delete_application"].annotations.destructive_hint is True
+    assert tools["update_application"].annotations.destructive_hint is False
+    assert "company" in tools["delete_application"].input_schema["required"]  # 회사명이 필수 인자
+    assert "status" not in tools["update_application"].input_schema["properties"]  # 상태는 여기서 못 바꾼다
+
+
+def test_instructions_require_confirmation_before_delete():
+    assert "delete_application" in server.mcp.instructions
+    assert "확인을 받으세요" in server.mcp.instructions

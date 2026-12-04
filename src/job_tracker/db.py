@@ -180,6 +180,83 @@ def update_status(
     return dict(_get(conn, application_id))
 
 
+def update_application(
+    conn: sqlite3.Connection,
+    application_id: int,
+    company: str | None = None,
+    position: str | None = None,
+    url: str | None = None,
+    deadline: str | None = None,
+    memo: str | None = None,
+    applied_at: str | None = None,
+) -> dict:
+    """지원 건의 정보를 부분 수정한다. 상태는 update_status로만 바꾼다(이력을 남기기 위해).
+
+    None은 '바꾸지 않음', 빈 문자열은 '값을 비움'이다.
+    """
+    row = _get(conn, application_id)
+    changes: dict[str, str | None] = {}  # 컬럼 이름은 아래에서 코드가 정한 것만 쓴다
+    for name, value in (("company", company), ("position", position)):
+        if value is not None:
+            value = value.strip()
+            if not value:
+                raise TrackerError(f"{name}은(는) 비울 수 없습니다.")
+            changes[name] = value
+    if url is not None:
+        changes["url"] = url.strip() or None
+    if memo is not None:
+        changes["memo"] = memo if memo.strip() else None
+    if deadline is not None:
+        changes["deadline"] = _parse_date(deadline.strip(), "deadline")
+    if applied_at is not None:
+        parsed = _parse_date(applied_at.strip(), "applied_at")
+        # 지원일은 '관심'이 아닌 상태에서만 있다는 규칙을 지킨다.
+        if parsed is None and row["status"] != "관심":
+            raise TrackerError("'관심'이 아닌 상태에서는 지원일(applied_at)을 비울 수 없습니다.")
+        if parsed is not None:
+            if row["status"] == "관심":
+                raise TrackerError(
+                    "'관심' 상태에는 지원일(applied_at)을 지정할 수 없습니다. 먼저 update_status로 상태를 바꾸세요."
+                )
+            if date.fromisoformat(parsed) > date.today():
+                raise TrackerError("지원일(applied_at)은 오늘 이후일 수 없습니다.")
+        changes["applied_at"] = parsed
+    if not changes:
+        raise TrackerError("변경할 값이 없습니다.")
+    changes["updated_at"] = _now()
+    sets = ", ".join(f"{col} = ?" for col in changes)
+    try:
+        with conn:
+            conn.execute(
+                f"UPDATE applications SET {sets} WHERE id = ?", (*changes.values(), application_id)
+            )
+    except sqlite3.IntegrityError:
+        raise TrackerError("같은 회사/직무로 이미 등록된 지원 건이 있습니다.") from None
+    return dict(_get(conn, application_id))
+
+
+def delete_application(conn: sqlite3.Connection, application_id: int, company: str) -> dict:
+    """지원 건을 삭제한다. 되돌릴 수 없고 그 건의 일정과 상태 이력도 함께 지워진다.
+
+    id를 잘못 짚어 엉뚱한 건을 지우는 사고를 막으려고 저장된 회사명과 정확히 일치해야 한다.
+    """
+    row = _get(conn, application_id)
+    if company.strip() != row["company"]:
+        raise TrackerError(
+            f"id={application_id}의 회사는 '{row['company']}'입니다. 입력한 회사명('{company.strip()}')과 "
+            "달라서 삭제하지 않았습니다. list_applications로 id를 다시 확인하세요."
+        )
+    events = conn.execute(
+        "SELECT COUNT(*) FROM events WHERE application_id = ?", (application_id,)
+    ).fetchone()[0]
+    history = conn.execute(
+        "SELECT COUNT(*) FROM status_history WHERE application_id = ?", (application_id,)
+    ).fetchone()[0]
+    with conn:
+        conn.execute("DELETE FROM applications WHERE id = ?", (application_id,))  # 일정, 이력은 CASCADE
+    return {"deleted": dict(row), "deleted_events": events, "deleted_status_history": history}
+
+
 def list_applications(
     conn: sqlite3.Connection,
     status: str | None = None,

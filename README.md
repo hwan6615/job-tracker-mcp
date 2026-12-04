@@ -10,6 +10,8 @@
 |---|---|---|
 | Tool | `add_application` | 회사/직무 지원 건 등록 (이미 지원한 건은 `applied_at`으로 실제 지원일 지정) |
 | Tool | `update_status` | 상태 변경 (이력 자동 기록) |
+| Tool | `update_application` | 회사, 직무, URL, 마감일, 메모, 지원일 수정 (준 값만 바뀌고 `""`는 비우기, 상태는 `update_status`로만) |
+| Tool | `delete_application` | 지원 건 삭제 (딸린 일정과 상태 이력도 함께 삭제, 회사명이 일치해야 삭제) |
 | Tool | `list_applications` | 상태, 회사, 진행 중 여부로 조회 (마감일순) |
 | Tool | `add_event` | 코테, 면접 등 일정 추가 |
 | Tool | `upcoming_deadlines` | N일 이내 공고 마감, 일정 조회 |
@@ -136,6 +138,7 @@ tests/test_db.py, test_server.py, test_posting.py, test_onenote.py
 - 로직(`db.py`)과 프로토콜(`server.py`)을 분리해서 테스트는 인메모리 SQLite로 빠르게 돌립니다.
 - 입력 오류(`TrackerError`)는 `ToolError`로 변환해서 모델이 메시지를 읽고 스스로 고칠 수 있게 합니다.
 - 상태 변경은 `status_history`에 모두 남깁니다.
+- 삭제는 되돌릴 수 없어서 안전장치를 겹쳐 둡니다. `delete_application`은 id와 함께 회사명을 받아 저장된 회사명과 다르면 아무것도 지우지 않고, 도구에 destructive 힌트를 달았으며, 서버 안내문(`instructions`)이 삭제 전에 사용자 확인을 받도록 안내합니다. 확인 단계는 안내문으로 유도할 뿐 코드로 강제하지는 않습니다.
 
 ## 로드맵
 
