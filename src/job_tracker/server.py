@@ -5,6 +5,8 @@ from __future__ import annotations
 import functools
 import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -20,15 +22,19 @@ mcp = MCPServer(
     ),
 )
 
-_conn: sqlite3.Connection | None = None
+@contextmanager
+def database() -> Iterator[sqlite3.Connection]:
+    """호출마다 연결을 열고 닫는다.
 
-
-def conn() -> sqlite3.Connection:
-    """첫 호출 시 DB에 연결한다 (import 시점에 파일을 만들지 않기 위해)."""
-    global _conn
-    if _conn is None:
-        _conn = db.connect()
-    return _conn
+    동기 도구는 anyio 워커 스레드에서 실행되고, 이 스레드는 약 10초 놀면 사라진다.
+    SQLite 연결은 만든 스레드에서만 쓸 수 있어서 전역 연결을 재사용하면 호출 간격이
+    길 때 ProgrammingError로 죽는다.
+    """
+    c = db.connect()
+    try:
+        yield c
+    finally:
+        c.close()
 
 
 def user_errors(fn):
@@ -67,7 +73,8 @@ def add_application(
         status: 초기 상태. 관심, 지원, 서류통과, 코테, 면접, 최종합격, 탈락 중 하나 (기본 관심)
         memo: 자유 메모
     """
-    return db.add_application(conn(), company, position, url, deadline, status, memo)
+    with database() as c:
+        return db.add_application(c, company, position, url, deadline, status, memo)
 
 
 @mcp.tool()
@@ -80,7 +87,8 @@ def update_status(application_id: int, status: str, note: str | None = None) -> 
         status: 관심, 지원, 서류통과, 코테, 면접, 최종합격, 탈락 중 하나
         note: 변경 사유나 메모 (예: "1차 면접 통과")
     """
-    return db.update_status(conn(), application_id, status, note)
+    with database() as c:
+        return db.update_status(c, application_id, status, note)
 
 
 @mcp.tool()
@@ -95,7 +103,8 @@ def list_applications(
         company: 회사명 부분 일치 검색
         active_only: true면 최종합격/탈락을 제외한 진행 중인 건만 조회
     """
-    return db.list_applications(conn(), status, company, active_only)
+    with database() as c:
+        return db.list_applications(c, status, company, active_only)
 
 
 @mcp.tool()
@@ -111,7 +120,8 @@ def add_event(
         scheduled_at: YYYY-MM-DD 또는 YYYY-MM-DD HH:MM
         memo: 장소, 준비물, 준비 메모 등
     """
-    return db.add_event(conn(), application_id, kind, scheduled_at, memo)
+    with database() as c:
+        return db.add_event(c, application_id, kind, scheduled_at, memo)
 
 
 @mcp.tool()
@@ -122,20 +132,23 @@ def upcoming_deadlines(days: int = 7) -> dict:
     Args:
         days: 조회 기간(일). 기본 7
     """
-    return db.upcoming(conn(), days)
+    with database() as c:
+        return db.upcoming(c, days)
 
 
 @mcp.tool()
 @user_errors
 def get_history(application_id: int) -> list[dict]:
     """지원 건의 상태 변경 이력을 시간순으로 조회합니다."""
-    return db.history(conn(), application_id)
+    with database() as c:
+        return db.history(c, application_id)
 
 
 @mcp.resource("tracker://summary")
 def tracker_summary() -> str:
     """전체 지원 현황을 상태별 건수로 요약합니다."""
-    return json.dumps(db.summary(conn()), ensure_ascii=False, indent=2)
+    with database() as c:
+        return json.dumps(db.summary(c), ensure_ascii=False, indent=2)
 
 
 @mcp.prompt()
