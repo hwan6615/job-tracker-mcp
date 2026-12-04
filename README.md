@@ -15,6 +15,9 @@
 | Tool | `upcoming_deadlines` | N일 이내 공고 마감, 일정 조회 |
 | Tool | `get_history` | 상태 변경 이력 조회 |
 | Tool | `fetch_job_posting` | 공고 URL의 제목, 구조화 데이터, 본문을 추출 (저장은 하지 않음) |
+| Tool | `onenote_list_pages` | OneNote 허용 섹션의 페이지 목록 (읽기 전용) |
+| Tool | `onenote_search` | 허용 섹션 안에서 제목과 본문 검색 (읽기 전용) |
+| Tool | `onenote_read_page` | 허용 섹션의 페이지 내용을 텍스트로 읽기 (읽기 전용) |
 | Resource | `tracker://summary` | 상태별 건수 요약 |
 | Prompt | `weekly_review` | 주간 회고 템플릿 |
 | Prompt | `register_from_url` | 공고 URL로 지원 건을 등록하는 흐름 |
@@ -45,6 +48,35 @@
 - 응답 크기(1MB), 시간(10초), 리다이렉트 횟수(3회)를 제한합니다.
 - 가져온 페이지 내용은 신뢰할 수 없는 데이터로 표시해서 돌려주고, 안의 지시문은 따르지 않도록 안내합니다. (프롬프트 인젝션 완화)
 - DNS rebinding까지는 막지 않습니다. 로컬 전용 도구라는 전제이고, 원격 서버로 배포할 때는 접속 IP를 고정해야 합니다.
+
+## OneNote 연동 (읽기 전용, Windows)
+
+데스크톱 OneNote(Microsoft 365/Office 버전)에 정리한 취준 노트를 읽어서 활용합니다. 예: "카카오 면접 준비한 노트 찾아서 요약해줘".
+
+**1. 허용할 섹션을 설정합니다.** 설정이 없으면 모든 OneNote 도구가 거부됩니다(fail closed).
+
+`~/.job-tracker/onenote.json` (경로는 환경변수 `JOB_TRACKER_ONENOTE_CONFIG`로 변경)
+```json
+{
+  "allow": [
+    {"notebook": "노트북 이름", "section": "섹션 이름"}
+  ]
+}
+```
+
+**2. 데스크톱 OneNote에 해당 노트북이 열려 있어야 합니다.** Store 버전("OneNote for Windows 10")이 아니라 Office에 포함된 데스크톱 버전이 필요합니다. 같은 클라우드 노트북이라면 데스크톱 버전에서 계정을 추가해 열면 됩니다. 노트는 복사되지 않고 동기화됩니다.
+
+보안:
+- **허용한 (노트북, 섹션)의 페이지만** 보이고 읽힙니다. 같은 이름의 다른 노트북 섹션과 휴지통은 제외됩니다. 허용 밖 페이지 id를 주면 내용을 읽으려는 시도 없이 거부합니다.
+- **쓰기 기능이 없습니다.** 페이지를 만들거나 수정하지 않습니다.
+- 노트 내용은 신뢰할 수 없는 데이터로 표시해서 돌려줍니다(프롬프트 인젝션 완화).
+- 질의와 id는 스크립트 문자열에 끼워 넣지 않고 base64로 전달합니다(명령어 주입 방지). 오류 메시지에는 내부 경로를 담지 않습니다.
+
+한계:
+- Windows 전용이고, 호출 때 OneNote가 백그라운드로 실행될 수 있습니다. 호출마다 1~2초 걸립니다.
+- 이미지, 손글씨, 첨부 파일 내용은 읽지 못하고 `[이미지]` 같은 표시만 나옵니다.
+- 검색은 OneNote 색인 검색에 더해, 색인에 없는 페이지를 직접 읽어 확인합니다(최근 수정순 최대 30개). 그보다 많으면 `partial: true`로 알려줍니다.
+- COM 호출은 PowerShell을 통해 합니다. 이 환경에서는 파이썬 `pywin32`가 OneNote의 이름 해석에서 `TYPE_E_LIBNOTREGISTERED`로 실패했고, PowerShell에서는 같은 호출이 됩니다.
 
 ## 설치
 
@@ -95,7 +127,8 @@ src/job_tracker/
   db.py       SQLite 스키마와 비즈니스 로직 (MCP와 무관, 단독 테스트 가능)
   server.py   MCP 도구/리소스/프롬프트 정의 (db 호출만 담당)
   posting.py  공고 URL 가져오기와 파싱 (표준 라이브러리 + certifi)
-tests/test_db.py, test_server.py, test_posting.py
+  onenote.py  OneNote 읽기 전용 연동 (허용 섹션만, PowerShell COM 브리지)
+tests/test_db.py, test_server.py, test_posting.py, test_onenote.py
 ```
 
 설계 메모:
@@ -106,6 +139,7 @@ tests/test_db.py, test_server.py, test_posting.py
 ## 로드맵
 
 - [x] 공고 URL로 자동 등록 (JS 렌더링 사이트 대응은 미정)
+- [x] OneNote 읽기 전용 연동
 - [ ] 구글 캘린더 / Notion 연동
 - [ ] 단계별 통과율 통계
 - [ ] 원격 서버(Streamable HTTP), 인증, Docker
