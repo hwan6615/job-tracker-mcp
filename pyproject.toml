@@ -3,7 +3,7 @@ name = "job-tracker-mcp"
 version = "0.1.0"
 description = "취업 지원 현황을 관리하는 MCP 서버"
 requires-python = ">=3.10"
-dependencies = ["mcp>=2,<3"]
+dependencies = ["mcp>=2,<3", "certifi"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
