@@ -225,6 +225,12 @@ def test_cli_prints_the_dashboard_and_connection_hint(tmp_path, capsys, real_hom
     assert f'JOB_TRACKER_DB="{target.resolve().as_posix()}"' in line  # 복사해서 바로 쓸 수 있는 절대 경로
     assert "\\" not in line  # 셸마다 백슬래시를 다르게 읽어서 슬래시 경로로 안내한다
     assert "claude mcp remove job-tracker-demo" in out
+    # 마지막 줄을 복사하다 remove를 실행해 버린 실수가 있었다: 줄이 claude mcp로 시작하는 건 연결(add) 한 줄뿐이어야 하고,
+    # 정리(remove) 명령은 "지금은 실행하지 마세요"라는 설명 뒤에 나와야 한다.
+    assert [ln for ln in out.splitlines() if ln.strip().startswith("claude mcp")] == [line]
+    remove_line = next(ln for ln in out.splitlines() if "claude mcp remove" in ln)
+    assert out.index(line) < out.index(remove_line) and "지금은 실행하지 마세요" in remove_line
+    assert "한 줄을 통째로 복사" in out
 
 
 def test_cli_errors_are_clean_exits(tmp_path, capsys, real_home):

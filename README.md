@@ -51,7 +51,7 @@ python -m job_tracker.demo
   41일 | 지원 | 퀀텀웍스 - AI 리서처
 ```
 
-**Claude에 연결해서 대화하기** (Claude Code 기준). 위 명령이 마지막에 내 경로가 채워진 연결 명령을 그대로 출력하니, 그걸 복사해서 실행하면 됩니다. 형태는 이렇습니다([공식 문서](https://code.claude.com/docs/en/mcp)). `--env`는 값을 여러 개 받는 옵션이라 서버 이름이 바로 뒤에 오면 값으로 읽히기 때문에 `--transport stdio`를 사이에 둡니다.
+**Claude에 연결해서 대화하기** (Claude Code 기준). 위 명령이 마지막에 내 경로가 채워진 연결 명령을 그대로 출력하니, **`claude mcp add`로 시작하는 줄**을 통째로 복사해서 실행하면 됩니다(출력 맨 끝 줄은 나중에 지울 때 쓰는 `claude mcp remove`이니 헷갈리지 마세요). 형태는 이렇습니다([공식 문서](https://code.claude.com/docs/en/mcp)). `--env`는 값을 여러 개 받는 옵션이라 서버 이름이 바로 뒤에 오면 값으로 읽히기 때문에 `--transport stdio`를 사이에 둡니다.
 
 ```bash
 claude mcp add --env JOB_TRACKER_DB="<demo-tracker.db의 절대 경로>" --transport stdio job-tracker-demo -- "<python의 절대 경로>" -m job_tracker

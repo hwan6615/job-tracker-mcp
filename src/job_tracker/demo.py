@@ -198,7 +198,8 @@ def connect_hint(target: Path) -> str:
     python = Path(sys.executable).as_posix()
     return "\n".join(
         [
-            "[Claude에 연결해서 물어보기] 아래 명령으로 이 데모 DB를 Claude Code에 연결합니다.",
+            "[Claude에 연결해서 물어보기] 'claude mcp add'로 시작하는 아래 한 줄을 통째로 복사해 터미널에 붙여넣으면",
+            "  이 데모 DB가 Claude Code에 연결됩니다. (경로는 이미 채워져 있습니다)",
             "  (--env 다음에 서버 이름이 바로 오면 이름이 값으로 읽혀서, --transport stdio를 사이에 둡니다)",
             f'  claude mcp add --env JOB_TRACKER_DB="{db_path}" --transport stdio job-tracker-demo -- "{python}" -m job_tracker',
             "",
@@ -208,7 +209,7 @@ def connect_hint(target: Path) -> str:
             '  - "결과 오래 안 나온 곳 있어?"',
             '  - "코어링크 탈락으로 바꿔줘"',
             "",
-            "  끝나면 연결을 지우세요: claude mcp remove job-tracker-demo",
+            "  다 써 본 뒤에 연결을 지울 때만 쓰는 명령입니다(지금은 실행하지 마세요): claude mcp remove job-tracker-demo",
         ]
     )
 
