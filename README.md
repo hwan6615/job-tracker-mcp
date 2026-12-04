@@ -21,6 +21,8 @@ pip install -e .
 python -m job_tracker.demo
 ```
 
+위 명령은 터미널(Windows는 PowerShell, VS Code라면 통합 터미널)에서 실행하는 일반 명령이고, Claude 안에서 치는 게 아닙니다. 가상환경을 활성화하지 않았다면 `python` 대신 `.venv`의 파이썬을 직접 부르세요(`.venv\Scripts\python -m job_tracker.demo`, macOS/Linux는 `.venv/bin/python -m job_tracker.demo`). 그냥 `python`은 이 프로젝트가 설치되지 않은 파이썬일 수 있어 `No module named job_tracker`가 날 수 있습니다.
+
 현재 폴더에 `demo-tracker.db`를 만들고 바로 현황을 보여줍니다. 날짜는 오늘 기준이라 마감과 일정이 항상 앞으로 남아 있습니다. 출력 예시입니다(2026-12-05에 실행한 결과이고 경로만 바꿨습니다).
 
 ```
@@ -54,6 +56,8 @@ python -m job_tracker.demo
 ```bash
 claude mcp add --env JOB_TRACKER_DB="<demo-tracker.db의 절대 경로>" --transport stdio job-tracker-demo -- "<python의 절대 경로>" -m job_tracker
 ```
+
+이 명령도 같은 터미널에서 실행합니다. `claude`를 찾을 수 없다고 나오면 Claude Code CLI가 PATH에 없는 것입니다. VS Code 확장만 설치한 경우가 흔한데, 확장 폴더 안에 `claude.exe`가 들어 있습니다(Windows: `%USERPROFILE%\.vscode\extensions\anthropic.claude-code-<버전>-win32-x64\resources\native-binary\claude.exe`). 명령 맨 앞의 `claude` 자리에 이 파일의 전체 경로를 쓰면 됩니다(PowerShell에서는 `& "경로" mcp add ...`). 확장이 업데이트되면 폴더 이름의 버전이 바뀌므로, 자주 쓸 거라면 CLI를 따로 설치하세요. 설치 후 `claude --version`이 나오면 준비된 것입니다. 기본 범위는 현재 프로젝트 폴더이고, 어디서나 쓰려면 `--scope user`를 붙입니다. 등록 상태는 `claude mcp list`로 확인합니다.
 
 연결한 뒤 "이번 주 마감 임박한 거 알려줘", "서류 통과율이 얼마야? 월별로도 보여줘", "결과 오래 안 나온 곳 있어?", "코어링크 탈락으로 바꿔줘"처럼 물어보세요. 다 써 봤으면 `claude mcp remove job-tracker-demo`로 지우고 `demo-tracker.db`를 삭제하면 됩니다. 이미 데모 DB가 있으면 `--force`로 새로 만들 수 있습니다(데모가 만든 파일일 때만 덮어씁니다). Claude Desktop 등 다른 클라이언트는 아래 [연결 방법](#claude-code에-연결)을 보세요.
 
