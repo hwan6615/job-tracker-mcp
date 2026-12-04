@@ -16,6 +16,7 @@
 | Tool | `add_event` | 코테, 면접 등 일정 추가 |
 | Tool | `upcoming_deadlines` | N일 이내 공고 마감, 일정 조회 |
 | Tool | `get_history` | 상태 변경 이력 조회 |
+| Tool | `export_calendar` | 오늘 이후의 공고 마감일과 면접/코테 일정을 `.ics` 파일로 저장 (구글/폰 캘린더에서 가져오기) |
 | Tool | `get_stats` | 단계별 통과율(지원→서류통과→코테→면접→최종합격). `since`로 기간 지정, 읽기 전용 |
 | Tool | `fetch_job_posting` | 공고 URL의 제목, 구조화 데이터, 본문을 추출 (저장은 하지 않음) |
 | Tool | `onenote_list_pages` | OneNote 허용 섹션의 페이지 목록 (읽기 전용) |
@@ -39,6 +40,17 @@
 - 탈락으로만 기록돼 어느 단계에서 떨어졌는지 모르는 건은 통과율에서 빼고 `rejected_unknown_stage`로 따로 알려줍니다.
 
 주의: 통과율은 **탈락 건을 얼마나 기록했느냐**에 크게 좌우됩니다. 진행 중인 건만 트래커에 넣으면 탈락이 없어서 통과율이 100%로 나옵니다. 지난 탈락 건까지 보려면 `지원 → … → 탈락` 순서로 상태를 거쳐서 어느 단계에서 떨어졌는지 남겨야 합니다. 결과가 난 건이 몇 건 안 되면 비율은 참고만 하세요.
+
+## 캘린더로 내보내기
+
+"마감일이랑 면접 일정 캘린더 파일로 만들어줘"라고 하면 `export_calendar`가 `~/.job-tracker/job-tracker.ics`를 만듭니다(경로는 환경변수 `JOB_TRACKER_ICS`로 변경). 구글 캘린더는 설정 > 가져오기/내보내기에서 이 파일을 가져오면 됩니다. 폰이나 애플, 아웃룩 캘린더도 `.ics`를 열면 됩니다.
+
+- 내보내는 것: 상태가 `관심`인 건의 공고 마감일(종일 일정), 탈락하지 않은 건의 `add_event` 일정. 오늘 이후 것만 담습니다.
+- 시각이 있는 일정(`2026-12-08 14:00`)은 Asia/Seoul 시간대의 1시간짜리, 시각이 없으면 종일 일정입니다.
+- 항목마다 고유 ID(`UID`)가 있어서 다시 내보내 가져와도 중복되지 않고 갱신됩니다. 다만 트래커에서 지워지거나 탈락한 건은 캘린더에서 자동으로 사라지지 않으니 직접 지워야 합니다.
+- 한 번 내보내는 방식이고 캘린더와 자동 동기화되지는 않습니다. 네트워크 접근이나 인증이 없습니다.
+- 저장 위치는 서버 설정으로만 정해지고 도구 호출로 바꿀 수 없습니다. 호출할 때마다 같은 파일을 새로 씁니다(쓰는 도중 실패해도 이전 파일이 깨지지 않도록 임시 파일에 쓴 뒤 교체).
+- 회사명, 메모 안의 줄바꿈과 특수문자는 이스케이프해서 파일 형식을 깨거나 항목을 끼워 넣지 못합니다.
 
 ## 공고 URL로 등록
 
@@ -151,7 +163,8 @@ src/job_tracker/
   server.py   MCP 도구/리소스/프롬프트 정의 (db 호출만 담당)
   posting.py  공고 URL 가져오기와 파싱 (표준 라이브러리 + certifi)
   onenote.py  OneNote 읽기 전용 연동 (허용 섹션만, PowerShell COM 브리지)
-tests/test_db.py, test_server.py, test_posting.py, test_onenote.py
+  calendar_export.py  마감일/일정을 iCalendar(.ics) 파일로 내보내기 (표준 라이브러리만)
+tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calendar_export.py
 ```
 
 설계 메모:
@@ -164,6 +177,7 @@ tests/test_db.py, test_server.py, test_posting.py, test_onenote.py
 
 - [x] 공고 URL로 자동 등록 (JS 렌더링 사이트 대응은 미정)
 - [x] OneNote 읽기 전용 연동
-- [ ] 구글 캘린더 / Notion 연동
-- [ ] 단계별 통과율 통계
+- [x] 캘린더 파일(.ics) 내보내기
+- [ ] 구글 캘린더 / Notion 직접 연동 (자동 동기화)
+- [x] 단계별 통과율 통계
 - [ ] 원격 서버(Streamable HTTP), 인증, Docker

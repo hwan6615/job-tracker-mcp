@@ -12,7 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from . import db, onenote, posting
+from . import calendar_export, db, onenote, posting
 from .db import EventKind, Status
 
 # 안내문(instructions)과 register_from_url 프롬프트가 같은 절차를 쓰도록 한 곳에 둔다.
@@ -281,6 +281,22 @@ def get_stats(since: str | None = None) -> dict:
     """
     with database() as c:
         return db.stage_stats(c, since)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+@user_errors
+def export_calendar() -> dict:
+    """오늘 이후의 공고 마감일과 면접, 코테 일정을 캘린더 파일(.ics)로 내보냅니다.
+
+    저장 위치는 서버 설정으로 정해져 있어서(기본 ~/.job-tracker/job-tracker.ics) 바꿀 수 없고, 호출할 때마다
+    같은 파일을 새로 씁니다. 트래커 DB는 바꾸지 않습니다. 내보내는 대상은 상태가 '관심'인 건의 마감일과,
+    탈락하지 않은 건의 일정입니다. 결과의 path에 있는 파일을 구글 캘린더(설정 > 가져오기/내보내기)나 폰
+    캘린더에서 가져오면 됩니다. 항목마다 고유 ID가 있어서 다시 가져와도 중복되지 않고 갱신됩니다.
+    시각이 있는 일정은 Asia/Seoul 시간대 1시간짜리로 만들고, 시각이 없으면 종일 일정입니다.
+    사용자에게 파일 위치와 항목 수(deadlines, events)를 알려주고, 가져오는 방법을 짧게 안내하세요.
+    """
+    with database() as c:
+        return calendar_export.export(c)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
