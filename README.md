@@ -138,6 +138,24 @@ pytest
 
 데이터는 SQLite 파일 하나에 저장됩니다. 기본 위치는 `~/.job-tracker/tracker.db`이고, 환경변수 `JOB_TRACKER_DB`로 바꿀 수 있습니다.
 
+## 자동 백업
+
+그날 처음 DB를 쓸 때(도구나 리소스를 처음 부를 때) 스냅샷을 `~/.job-tracker/backups/tracker-YYYY-MM-DD.db`로 만들고, 최근 14개만 남깁니다. 연결하기 전에 하므로 그날 첫 변경 전 상태가 저장됩니다.
+
+- SQLite 백업 API로 복사하고 무결성 검사(`PRAGMA integrity_check`)를 통과한 파일만 확정합니다. 검사에 실패하면 새 파일을 만들지 않고 옛 백업도 지우지 않습니다.
+- 지우는 대상은 `tracker-YYYY-MM-DD.db` 형식의 파일뿐입니다. 같은 폴더의 다른 파일은 건드리지 않고, 방금 만든 백업은 항상 남깁니다.
+- 백업이 실패해도 도구는 멈추지 않습니다. 실패 사유는 stderr에만 남고(stdout은 MCP 통신용), 그날은 다시 시도하지 않습니다.
+- 설정: `JOB_TRACKER_BACKUP_DIR`(백업 폴더, 기본은 DB 옆 `backups`), `JOB_TRACKER_BACKUP_KEEP`(남길 개수, 기본 14, `0`이면 끔. 잘못된 값은 기본값으로 처리해 백업이 꺼지지 않게 합니다).
+
+복구: VS Code 창을 닫거나 서버를 멈춘 뒤, 문제가 생긴 DB는 따로 보관하고 백업 파일을 `tracker.db`로 복사합니다.
+
+```powershell
+Move-Item ~/.job-tracker/tracker.db ~/.job-tracker/tracker.db.broken
+Copy-Item ~/.job-tracker/backups/tracker-2026-12-05.db ~/.job-tracker/tracker.db
+```
+
+한계: 하루 한 번이라 복구하면 그날 첫 사용 이후의 변경은 사라집니다. 기본 백업 폴더는 DB와 같은 디스크라서 실수로 지우거나 DB가 손상된 경우는 막아주지만 **디스크 고장이나 PC 분실은 막지 못합니다.** 그 경우를 대비하려면 `JOB_TRACKER_BACKUP_DIR`을 다른 드라이브나 클라우드 동기화 폴더로 지정하세요. 백업에는 지원 현황이 그대로 들어 있으니 클라우드에 둘지는 직접 판단하세요.
+
 ## Claude Code에 연결
 
 ```bash
@@ -176,7 +194,8 @@ src/job_tracker/
   posting.py  공고 URL 가져오기와 파싱 (표준 라이브러리 + certifi)
   onenote.py  OneNote 읽기 전용 연동 (허용 섹션만, PowerShell COM 브리지)
   calendar_export.py  마감일/일정을 iCalendar(.ics) 파일로 내보내기 (표준 라이브러리만)
-tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calendar_export.py
+  backup.py   DB 하루 한 번 스냅샷 백업과 오래된 백업 정리 (표준 라이브러리만)
+tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calendar_export.py, test_backup.py
 ```
 
 설계 메모:
@@ -192,4 +211,5 @@ tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calenda
 - [x] 캘린더 파일(.ics) 내보내기
 - [ ] 구글 캘린더 / Notion 직접 연동 (자동 동기화)
 - [x] 단계별 통과율 통계
+- [x] DB 자동 백업
 - [ ] 원격 서버(Streamable HTTP), 인증, Docker

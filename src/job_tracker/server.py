@@ -12,7 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from . import calendar_export, db, onenote, posting
+from . import backup, calendar_export, db, onenote, posting
 from .db import EventKind, Status
 
 # 안내문(instructions)과 register_from_url 프롬프트가 같은 절차를 쓰도록 한 곳에 둔다.
@@ -100,7 +100,11 @@ def database() -> Iterator[sqlite3.Connection]:
     동기 도구는 anyio 워커 스레드에서 실행되고, 이 스레드는 약 10초 놀면 사라진다.
     SQLite 연결은 만든 스레드에서만 쓸 수 있어서 전역 연결을 재사용하면 호출 간격이
     길 때 ProgrammingError로 죽는다.
+
+    그날 처음 DB를 쓸 때 자동 백업을 한다(backup.ensure_today). 연결하기 전이라 그날 첫 변경 전 상태가
+    백업되고, 백업이 실패해도 도구 호출은 막지 않는다.
     """
+    backup.ensure_today()
     c = db.connect()
     try:
         yield c
