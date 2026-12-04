@@ -38,6 +38,9 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.mypy]
 python_version = "3.10"
+# OneNote 연동(onenote.py)은 Windows 전용이라 `sys.platform != "win32"`이면 예외를 던진다. 실행 플랫폼에 따라 그 뒤 코드가
+# "도달 불가"로 판정되지 않도록 항상 Windows 기준으로 분석한다(CI의 lint 작업은 Linux에서 돈다).
+platform = "win32"
 files = ["src"]
 # --strict는 MCP SDK의 데코레이터가 타입 정보를 주지 않아 수십 건이 SDK 탓으로 나온다. 코드 자체의 실수를 잡는 설정만 켠다.
 check_untyped_defs = true
