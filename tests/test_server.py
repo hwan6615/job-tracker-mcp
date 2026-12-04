@@ -185,3 +185,13 @@ def test_get_stats_tool(tmp_path, monkeypatch):
     tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["get_stats"]
     assert tool.annotations.read_only_hint is True
     assert "since" not in tool.input_schema.get("required", [])
+
+
+def test_sync_workflow_registers_rejected_and_accepted_with_stages():
+    w = server.SYNC_WORKFLOW
+    assert "'탈락'으로" in w and "'최종합격'으로 트래커에 기록합니다" in w  # 탈락/합격 구역도 기록한다
+    assert "새로 등록하지 않습니다" not in w.replace("[패스]는 일부러 지원하지 않은 곳이라 등록하지 않습니다", "")  # 예전 '탈락/합격은 등록 안 함' 규칙이 남지 않았다
+    assert "'지원' 상태로 등록하고" in w and "'탈락' 또는 '최종합격'으로 바꿉니다" in w  # 단계를 거쳐 기록한다
+    assert "어느 단계에서 떨어졌는지 남지 않아" in w  # 바로 탈락으로 등록하면 안 되는 이유
+    assert "개인 정보는 메모에 옮기지 않습니다" in w
+    assert "[패스]는 일부러 지원하지 않은 곳이라 등록하지 않습니다" in w  # 패스는 그대로 제외
