@@ -67,3 +67,24 @@ def test_invalid_enum_rejected_before_reaching_db():
         asyncio.run(server.mcp.call_tool("add_application", {"company": "A", "position": "B", "status": "합격?"}))
     with pytest.raises(ToolError, match="kind"):
         asyncio.run(server.mcp.call_tool("add_event", {"application_id": 1, "kind": "파티", "scheduled_at": "2026-12-08"}))
+
+
+# --- 공고 URL 등록 안내 ------------------------------------------------------
+
+
+def test_instructions_include_posting_workflow_with_confirmation():
+    ins = server.mcp.instructions
+    assert "fetch_job_posting" in ins
+    assert "확인" in ins and "확인 없이 등록하지 않습니다" in ins
+    assert "list_applications" in ins  # 중복 확인 단계
+
+
+def test_register_prompt_includes_url_and_same_workflow():
+    import asyncio
+
+    url = "https://example.com/job/1"
+    result = asyncio.run(server.mcp.get_prompt("register_from_url", {"url": url}))
+    text = result.messages[0].content.text
+    assert url in text
+    assert server.POSTING_WORKFLOW in text  # 안내문과 같은 절차를 쓴다
+    assert "확인 없이 등록하지 않습니다" in text
