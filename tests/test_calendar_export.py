@@ -127,7 +127,7 @@ def test_empty_tracker_gives_valid_empty_calendar(conn, tmp_path):
 def test_export_creates_parent_dir_and_replaces_old_file(conn, tmp_path):
     target = tmp_path / "sub" / "dir" / "cal.ics"
     target.parent.mkdir(parents=True)
-    target.write_text("오래된 내용")
+    target.write_text("오래된 내용", encoding="utf-8")  # 인코딩을 안 쓰면 OS 기본값(cp1252 등)에서 한글이 깨진다
     calendar_export.export(conn, target, today=TODAY, now=NOW)
     assert target.read_text(encoding="utf-8").startswith("BEGIN:VCALENDAR")
 

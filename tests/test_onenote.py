@@ -248,10 +248,12 @@ def test_read_page_paging_does_not_bypass_allow_list():
 
 
 def test_page_xml_to_text_structure():
+    # f-string 식 안에는 백슬래시를 못 쓰는 파이썬(3.11 이하)이 있어서 따옴표가 든 문자열은 미리 만든다
+    html_text = '<span style="x">질문 <b>목록</b></span>&amp; 정리<br/>둘째줄'
     xml = page_xml(
         "제목",
         # HTML 태그 제거, 엔티티 복원, <br> 은 공백, 하위 항목은 들여쓰기와 글머리 기호
-        f"<one:OE>{t('<span style=\"x\">질문 <b>목록</b></span>&amp; 정리<br/>둘째줄')}"
+        f"<one:OE>{t(html_text)}"
         f'<one:OEChildren><one:OE><one:List><one:Bullet bullet="2"/></one:List>{t("하위 항목")}</one:OE></one:OEChildren>'
         "</one:OE>",
         # 표
