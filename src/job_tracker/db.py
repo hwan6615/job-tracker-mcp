@@ -384,7 +384,7 @@ FUNNEL: list[str] = ["지원", "서류통과", "코테", "면접", "최종합격
 _FUNNEL_RANK = {s: i for i, s in enumerate(FUNNEL, start=1)}
 
 
-def stage_stats(conn: sqlite3.Connection, since: str | None = None) -> dict:
+def stage_stats(conn: sqlite3.Connection, since: str | None = None, group_by: str | None = None) -> dict:
     """단계별 통과율. 지원한 건(관심 제외)만 대상으로 한다.
 
     - 건이 도달한 단계 = 상태 이력에 한 번이라도 기록된 가장 높은 단계(탈락 제외).
@@ -393,9 +393,12 @@ def stage_stats(conn: sqlite3.Connection, since: str | None = None) -> dict:
       아직 결과를 기다리는 건(pending)은 분모에서 뺀다.
     - 탈락으로만 기록돼 어느 단계에서 떨어졌는지 알 수 없는 건은 통과율에서 빼고 따로 센다.
     - since(YYYY-MM-DD)를 주면 그 날짜 이후에 지원한 건만 본다.
+    - group_by="month"이면 지원한 달(applied_at 기준)마다 같은 규칙으로 따로 계산한다.
     """
     since = _parse_date(since, "since")
-    sql = "SELECT id, status FROM applications WHERE status != '관심'"
+    if group_by not in (None, "month"):
+        raise TrackerError(f"group_by는 'month'만 지원합니다: {group_by!r}")
+    sql = "SELECT id, status, applied_at FROM applications WHERE status != '관심'"
     params: tuple = ()
     if since is not None:
         sql += " AND applied_at >= ?"
@@ -408,6 +411,19 @@ def stage_stats(conn: sqlite3.Connection, since: str | None = None) -> dict:
         if h["application_id"] in best and rank > best[h["application_id"]]:
             best[h["application_id"]] = rank
 
+    if group_by is None:
+        return {"since": since, **_funnel_summary(apps, best)}
+    by_month: dict[str | None, list] = {}
+    for a in apps:
+        by_month.setdefault((a["applied_at"] or "")[:7] or None, []).append(a)
+    months = [
+        {"month": m, **_funnel_summary(rows, best)}
+        for m, rows in sorted(by_month.items(), key=lambda kv: (kv[0] is None, kv[0] or ""))  # 날짜 없는 건은 맨 뒤
+    ]
+    return {"since": since, "group_by": "month", "months": months}
+
+
+def _funnel_summary(apps: list[sqlite3.Row], best: dict[int, int]) -> dict:
     unknown = 0  # 탈락 기록뿐이라 단계를 알 수 없는 건
     counted: list[tuple[int, bool]] = []  # (도달한 최고 단계, 탈락 여부)
     for a in apps:
@@ -437,7 +453,6 @@ def stage_stats(conn: sqlite3.Connection, since: str | None = None) -> dict:
     rejected_total = sum(1 for _, rej in counted if rej)
     passed_total = sum(1 for r, rej in counted if r == len(FUNNEL) and not rej)
     return {
-        "since": since,
         "applied": len(counted),
         "final_pass": passed_total,
         "rejected": rejected_total,

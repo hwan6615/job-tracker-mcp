@@ -265,7 +265,7 @@ def get_history(application_id: int) -> list[dict]:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True))
 @user_errors
-def get_stats(since: str | None = None) -> dict:
+def get_stats(since: str | None = None, group_by: str | None = None) -> dict:
     """지원한 건의 단계별 통과율(지원→서류통과→코테→면접→최종합격)을 계산합니다. 읽기 전용입니다.
 
     stages의 각 항목은 해당 단계에 도달한 건수(reached), 다음 단계로 간 건수(advanced), 그 단계에서
@@ -276,11 +276,17 @@ def get_stats(since: str | None = None) -> dict:
     알려주며 통과율에는 들어가지 않습니다. 표본이 적으면(결과 난 건이 몇 건 안 되면) 비율이 크게
     흔들리므로 건수와 함께 전하세요.
 
+    group_by="month"를 주면 지원한 달(지원일 기준)마다 같은 계산을 따로 해서 months 목록(오래된 달부터)으로
+    돌려줍니다. 월별 지원 추이나 시기별 통과율 비교에 쓰세요. 최근 달일수록 결과를 기다리는 건이 많아
+    통과율이 아직 확정되지 않았으니, 최근 달의 낮거나 높은 수치를 추세로 단정하지 말고 pending 건수를
+    함께 전하세요. 결과가 난 건이 적은 달은 비율보다 건수로 말하세요.
+
     Args:
         since: 이 날짜(YYYY-MM-DD) 이후에 지원한 건만 계산합니다. 비우면 전체입니다
+        group_by: 'month'면 지원한 달별로 나눕니다. 비우면 전체를 한 번에 계산합니다
     """
     with database() as c:
-        return db.stage_stats(c, since)
+        return db.stage_stats(c, since, group_by)
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True))

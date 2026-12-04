@@ -215,3 +215,22 @@ def test_stale_applications_tool_and_weekly_review(tmp_path, monkeypatch):
     assert tool.annotations.read_only_hint is True and "days" not in tool.input_schema.get("required", [])
     review = asyncio.run(server.mcp.get_prompt("weekly_review", {})).messages[0].content.text
     assert "stale_applications" in review and "사용자가 정하게" in review  # 탈락 처리는 사용자가 정한다
+
+
+def test_get_stats_group_by_month_tool(tmp_path, monkeypatch):
+    import asyncio
+
+    monkeypatch.setenv("JOB_TRACKER_DB", str(tmp_path / "t.db"))
+    a = server.add_application("카카오", "백엔드", status="지원", applied_at="2026-09-10")
+    server.update_status(a["id"], "서류통과")
+    server.add_application("네이버", "서버", status="지원", applied_at="2026-10-02")
+    r = _in_new_thread(server.get_stats, None, "month")
+    assert [m["month"] for m in r["months"]] == ["2026-09", "2026-10"]
+    assert [m["applied"] for m in r["months"]] == [1, 1]
+    assert _in_new_thread(server.get_stats, "2026-10-01", "month")["months"][0]["month"] == "2026-10"
+    assert "months" not in _in_new_thread(server.get_stats)  # 기본 호출은 예전 모양 그대로
+    with pytest.raises(ToolError, match="month"):
+        server.get_stats(group_by="year")
+    tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["get_stats"]
+    assert "group_by" in tool.input_schema["properties"] and "group_by" not in tool.input_schema.get("required", [])
+    assert 'group_by="month"' in tool.description and "pending" in tool.description  # 최근 달 해석 주의 안내

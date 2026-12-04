@@ -426,3 +426,76 @@ def test_stale_validates_days_and_does_not_modify_data(conn):
 
 def test_stale_empty(conn):
     assert _stale(conn) == {"today": "2026-12-05", "days": 30, "count": 0, "stale": []}
+
+
+# --- stage_stats(group_by="month") (월별 통계) ---------------------------------
+
+
+def _month_fixture(conn):
+    _walk(conn, "A", "지원", "탈락", applied_at="2026-09-30")  # 9월, 서류 탈락
+    _walk(conn, "B", "지원", "서류통과", applied_at="2026-09-05")  # 9월, 코테 대기
+    _walk(conn, "C", "지원", applied_at="2026-10-01")  # 10월, 서류 대기(월 경계)
+    _walk(conn, "D", "지원", "서류통과", "코테", "면접", "최종합격", applied_at="2026-10-20")
+    _walk(conn, "E", "탈락", applied_at="2026-11-02")  # 11월, 단계를 모르는 탈락
+    _walk(conn, "F", "관심")  # 지원 안 함 -> 제외
+
+
+def _by_month(result):
+    return {m["month"]: m for m in result["months"]}
+
+
+def test_stage_stats_group_by_month(conn):
+    _month_fixture(conn)
+    r = db.stage_stats(conn, group_by="month")
+    assert r["group_by"] == "month" and r["since"] is None
+    assert [m["month"] for m in r["months"]] == ["2026-09", "2026-10", "2026-11"]  # 오래된 달부터
+    sep, octo, nov = r["months"]
+    assert (sep["applied"], sep["rejected"], sep["pending"], sep["final_pass"]) == (2, 1, 1, 0)
+    assert (sep["stages"][0]["advanced"], sep["stages"][0]["eliminated"], sep["stages"][0]["pass_rate"]) == (1, 1, 0.5)
+    assert (octo["applied"], octo["final_pass"], octo["pending"]) == (2, 1, 1)
+    assert (octo["stages"][0]["pending"], octo["stages"][0]["pass_rate"]) == (1, 1.0)  # 서류 대기 1건은 분모에서 빠진다
+    assert (nov["applied"], nov["rejected_unknown_stage"]) == (0, 1)  # 단계를 모르는 탈락은 따로 센다
+    assert nov["stages"][0]["pass_rate"] is None
+
+
+def test_stage_stats_months_add_up_to_overall(conn):
+    _month_fixture(conn)
+    total = db.stage_stats(conn)
+    months = db.stage_stats(conn, group_by="month")["months"]
+    for key in ("applied", "final_pass", "rejected", "pending", "rejected_unknown_stage"):
+        assert sum(m[key] for m in months) == total[key], key
+    for i, stage in enumerate(total["stages"]):
+        for key in ("reached", "advanced", "eliminated", "pending"):
+            assert sum(m["stages"][i][key] for m in months) == stage[key], (stage["from"], key)
+
+
+def test_stage_stats_group_by_month_respects_since_and_empty(conn):
+    assert db.stage_stats(conn, group_by="month")["months"] == []
+    _month_fixture(conn)
+    r = db.stage_stats(conn, since="2026-10-01", group_by="month")
+    assert [m["month"] for m in r["months"]] == ["2026-10", "2026-11"] and r["since"] == "2026-10-01"
+
+
+def test_stage_stats_group_by_month_puts_undated_last(conn):
+    _month_fixture(conn)
+    a = _walk(conn, "G", "지원", applied_at="2026-09-10")
+    conn.execute("UPDATE applications SET applied_at = NULL WHERE id = ?", (a["id"],))
+    months = [m["month"] for m in db.stage_stats(conn, group_by="month")["months"]]
+    assert months == ["2026-09", "2026-10", "2026-11", None]
+
+
+def test_stage_stats_rejects_unknown_group_by_and_default_shape_unchanged(conn):
+    with pytest.raises(db.TrackerError, match="month"):
+        db.stage_stats(conn, group_by="week")
+    plain = db.stage_stats(conn)
+    assert "months" not in plain and "group_by" not in plain
+    assert set(plain) == {"since", "applied", "final_pass", "rejected", "pending", "rejected_unknown_stage", "stages"}
+
+
+def test_stage_stats_group_by_month_does_not_modify_data(conn):
+    _month_fixture(conn)
+    before = [dict(r) for r in conn.execute("SELECT * FROM applications")]
+    history = [dict(r) for r in conn.execute("SELECT * FROM status_history")]
+    db.stage_stats(conn, group_by="month")
+    assert [dict(r) for r in conn.execute("SELECT * FROM applications")] == before
+    assert [dict(r) for r in conn.execute("SELECT * FROM status_history")] == history
