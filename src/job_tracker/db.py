@@ -328,6 +328,57 @@ def summary(conn: sqlite3.Connection) -> dict:
     return {"total": sum(counts.values()), "by_status": counts}
 
 
+WAITING_STATUSES = ("지원", "서류통과", "코테", "면접")  # 지원했고 결과를 기다리는 단계
+
+
+def stale_applications(conn: sqlite3.Connection, days: int = 30, today: date | None = None) -> dict:
+    """결과를 기다리는 건 중 마지막 움직임이 N일 넘게 전인 건을 오래된 순으로 반환한다.
+
+    마지막 움직임은 지원일, 이미 지난 일정, 등록 이후의 상태 변경 중 가장 늦은 날짜다.
+    등록할 때 남는 첫 상태 이력은 뺀다. OneNote에서 과거 건을 가져오면 그 이력의 시각이
+    가져온 시점이라 실제 진행 상황이 아니기 때문이다. 앞으로 잡힌 일정도 후보에 들어가므로
+    그런 건은 대기일이 0 이하가 되어 저절로 빠진다(준비 중이지 기다리는 중이 아니다).
+    """
+    if days < 0:
+        raise TrackerError("days는 0 이상이어야 합니다.")
+    now = today or date.today()
+    marks = ",".join("?" * len(WAITING_STATUSES))
+    stale = []
+    for r in conn.execute(
+        f"SELECT id, company, position, status, applied_at, created_at FROM applications"
+        f" WHERE status IN ({marks})",
+        WAITING_STATUSES,
+    ):
+        candidates = [(r["applied_at"] or r["created_at"][:10], "지원일")]
+        for (when,) in conn.execute(
+            "SELECT substr(scheduled_at, 1, 10) FROM events WHERE application_id = ?", (r["id"],)
+        ):
+            candidates.append((when, "일정"))
+        for (when,) in conn.execute(
+            "SELECT substr(changed_at, 1, 10) FROM status_history WHERE application_id = ?"
+            " AND id != (SELECT MIN(id) FROM status_history WHERE application_id = ?)",
+            (r["id"], r["id"]),
+        ):
+            candidates.append((when, "상태 변경"))
+        last, source = max(candidates)
+        idle = (now - date.fromisoformat(last)).days
+        if idle > days:
+            stale.append(
+                {
+                    "id": r["id"],
+                    "company": r["company"],
+                    "position": r["position"],
+                    "status": r["status"],
+                    "applied_at": r["applied_at"],
+                    "last_activity": last,
+                    "last_activity_source": source,
+                    "days_idle": idle,
+                }
+            )
+    stale.sort(key=lambda x: (-x["days_idle"], x["id"]))
+    return {"today": now.isoformat(), "days": days, "count": len(stale), "stale": stale}
+
+
 # 통과율 계산에 쓰는 전형 순서. 탈락은 어느 단계에서든 날 수 있어서 순서에 넣지 않는다.
 FUNNEL: list[str] = ["지원", "서류통과", "코테", "면접", "최종합격"]
 _FUNNEL_RANK = {s: i for i, s in enumerate(FUNNEL, start=1)}

@@ -195,3 +195,23 @@ def test_sync_workflow_registers_rejected_and_accepted_with_stages():
     assert "어느 단계에서 떨어졌는지 남지 않아" in w  # 바로 탈락으로 등록하면 안 되는 이유
     assert "개인 정보는 메모에 옮기지 않습니다" in w
     assert "[패스]는 일부러 지원하지 않은 곳이라 등록하지 않습니다" in w  # 패스는 그대로 제외
+
+
+# --- stale_applications ------------------------------------------------------
+
+
+def test_stale_applications_tool_and_weekly_review(tmp_path, monkeypatch):
+    import asyncio
+
+    monkeypatch.setenv("JOB_TRACKER_DB", str(tmp_path / "t.db"))
+    server.add_application("오래된곳", "백엔드", status="지원", applied_at="2020-01-01")
+    server.add_application("방금지원", "서버", status="지원")
+    r = _in_new_thread(server.stale_applications)  # 유휴 뒤 다른 스레드에서도 동작
+    assert [x["company"] for x in r["stale"]] == ["오래된곳"] and r["days"] == 30
+    assert _in_new_thread(server.stale_applications, 100000)["count"] == 0
+    with pytest.raises(ToolError, match="days"):
+        server.stale_applications(-1)
+    tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["stale_applications"]
+    assert tool.annotations.read_only_hint is True and "days" not in tool.input_schema.get("required", [])
+    review = asyncio.run(server.mcp.get_prompt("weekly_review", {})).messages[0].content.text
+    assert "stale_applications" in review and "사용자가 정하게" in review  # 탈락 처리는 사용자가 정한다

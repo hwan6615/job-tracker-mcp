@@ -283,6 +283,24 @@ def get_stats(since: str | None = None) -> dict:
         return db.stage_stats(c, since)
 
 
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True))
+@user_errors
+def stale_applications(days: int = 30) -> dict:
+    """지원하고 결과를 기다리는 건 중 오래 소식이 없는 건을 찾습니다. 읽기 전용입니다.
+
+    대상은 상태가 지원, 서류통과, 코테, 면접인 건입니다. 지원일, 지난 일정, 상태 변경 중 가장 늦은
+    날짜(last_activity)로부터 days일이 넘게 지났으면 days_idle이 큰 순서로 돌려줍니다. 앞으로 잡힌
+    일정이 있는 건은 제외합니다. 결과를 보여줄 때는 건마다 어떤 단계에서 며칠째인지 말하고, 기업마다
+    결과 발표 시기가 달라 오래됐다고 탈락은 아니라는 점을 전하세요. 탈락 처리(update_status)나 문의
+    같은 후속 조치는 사용자가 정하게 하고, 사용자가 시키기 전에는 상태를 바꾸지 마세요.
+
+    Args:
+        days: 이 일수를 넘게 움직임이 없으면 포함합니다. 기본 30
+    """
+    with database() as c:
+        return db.stale_applications(c, days)
+
+
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 @user_errors
 def export_calendar() -> dict:
@@ -380,9 +398,10 @@ def weekly_review() -> str:
     return (
         "취준 트래커로 주간 회고를 해주세요.\n"
         "1. tracker://summary와 list_applications(active_only=true)로 현재 현황을 파악하고\n"
-        "2. upcoming_deadlines(days=7)로 이번 주 마감과 일정을 확인한 뒤\n"
-        "3. 우선순위가 높은 순서로 다음 주 할 일을 5개 이내로 제안해주세요.\n"
-        "오래 상태가 바뀌지 않은 건이 있으면 따로 짚어주세요."
+        "2. upcoming_deadlines(days=7)로 이번 주 마감과 일정을 확인하고\n"
+        "3. stale_applications()로 결과를 오래 기다리는 건을 확인한 뒤\n"
+        "4. 우선순위가 높은 순서로 다음 주 할 일을 5개 이내로 제안해주세요. 오래 기다리는 건은 "
+        "따로 짚되, 탈락 처리나 문의는 제안만 하고 사용자가 정하게 합니다."
     )
 
 

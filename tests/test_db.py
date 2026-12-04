@@ -334,3 +334,95 @@ def test_stage_stats_excludes_application_moved_back_to_interest(conn):
     _walk(conn, "A", "지원", "관심")  # 지원했다가 다시 관심으로 돌린 건은 지원한 건으로 세지 않는다
     s = db.stage_stats(conn)
     assert s["applied"] == 0 and s["stages"][0]["reached"] == 0
+
+
+# --- stale_applications (오래 소식 없는 건) -----------------------------------
+
+NOW = date(2026, 12, 5)
+
+
+def _stale(conn, days=30):
+    return db.stale_applications(conn, days, today=NOW)
+
+
+def _waiting(conn, company, *statuses, applied_at):
+    """_walk와 같지만 상태 이력 시각을 지원일로 되돌린다(update_status가 실제 현재 시각을 남겨서
+    테스트가 실행 날짜에 따라 달라지는 것을 막는다)."""
+    a = _walk(conn, company, *statuses, applied_at=applied_at)
+    conn.execute("UPDATE status_history SET changed_at = ? WHERE application_id = ?", (applied_at + "T09:00:00", a["id"]))
+    return a
+
+
+def test_stale_lists_only_waiting_applications_oldest_first(conn):
+    _waiting(conn, "오래", "지원", applied_at="2026-09-01")  # 95일
+    _waiting(conn, "더오래", "지원", "서류통과", applied_at="2026-08-01")  # 126일
+    _waiting(conn, "최근", "지원", applied_at="2026-11-20")  # 15일
+    old_interest = _walk(conn, "관심", "관심")
+    conn.execute("UPDATE applications SET created_at = '2026-01-01T09:00:00' WHERE id = ?", (old_interest["id"],))  # 오래 둔 관심 건
+    _waiting(conn, "탈락", "지원", "탈락", applied_at="2026-01-01")
+    _waiting(conn, "합격", "지원", "최종합격", applied_at="2026-01-01")
+    r = _stale(conn)
+    assert [x["company"] for x in r["stale"]] == ["더오래", "오래"]  # 오래된 순, 관심/종료/최근은 제외
+    assert r["count"] == 2 and r["days"] == 30 and r["today"] == "2026-12-05"
+    first = r["stale"][0]
+    assert (first["status"], first["days_idle"], first["last_activity"]) == ("서류통과", 126, "2026-08-01")
+
+
+def test_stale_threshold_is_exclusive(conn):
+    _waiting(conn, "딱30일", "지원", applied_at="2026-11-05")  # 정확히 30일
+    _waiting(conn, "31일", "지원", applied_at="2026-11-04")
+    assert [x["company"] for x in _stale(conn, 30)["stale"]] == ["31일"]
+    assert {x["company"] for x in _stale(conn, 29)["stale"]} == {"딱30일", "31일"}
+
+
+def test_stale_ignores_creation_history_timestamp(conn):
+    """과거 건을 가져오면 첫 이력 시각이 가져온 시점이다. 그게 마지막 움직임이 되면 안 된다."""
+    a = _waiting(conn, "가져옴", "지원", applied_at="2026-09-01")
+    conn.execute("UPDATE status_history SET changed_at = '2026-12-04T19:58:02' WHERE application_id = ?", (a["id"],))
+    r = _stale(conn)["stale"]
+    assert len(r) == 1 and r[0]["last_activity"] == "2026-09-01" and r[0]["last_activity_source"] == "지원일"
+
+
+def test_stale_status_change_after_registration_counts(conn):
+    a = _waiting(conn, "진행", "지원", "서류통과", applied_at="2026-09-01")
+    conn.execute(
+        "UPDATE status_history SET changed_at = '2026-11-28T10:00:00' WHERE application_id = ? AND status = '서류통과'",
+        (a["id"],),
+    )
+    assert _stale(conn)["stale"] == []  # 7일 전에 서류통과로 바뀜
+    r = _stale(conn, 5)["stale"]
+    assert r[0]["last_activity"] == "2026-11-28" and r[0]["last_activity_source"] == "상태 변경"
+
+
+def test_stale_past_event_counts_and_future_event_excludes(conn):
+    a = _waiting(conn, "면접본", "지원", "면접", applied_at="2026-09-01")
+    db.add_event(conn, a["id"], "면접", "2026-11-25 14:00")  # 10일 전에 봤다
+    b = _waiting(conn, "면접예정", "지원", "면접", applied_at="2026-09-01")
+    db.add_event(conn, b["id"], "면접", "2026-12-10")  # 앞으로 잡힌 일정
+    c = _waiting(conn, "오늘일정", "지원", applied_at="2026-09-01")
+    db.add_event(conn, c["id"], "코테", "2026-12-05 10:00")  # 오늘은 아직 지난 게 아니다
+    assert _stale(conn)["stale"] == []
+    r = _stale(conn, 5)["stale"]
+    assert [x["company"] for x in r] == ["면접본"] and r[0]["last_activity_source"] == "일정"
+
+
+def test_stale_falls_back_to_created_at_without_applied_at(conn):
+    a = _walk(conn, "지원일없음", "지원")
+    conn.execute("UPDATE applications SET applied_at = NULL, created_at = '2026-09-01T09:00:00' WHERE id = ?", (a["id"],))
+    r = _stale(conn)["stale"]
+    assert r[0]["last_activity"] == "2026-09-01" and r[0]["applied_at"] is None
+
+
+def test_stale_validates_days_and_does_not_modify_data(conn):
+    _waiting(conn, "오래", "지원", applied_at="2026-09-01")
+    with pytest.raises(db.TrackerError, match="days"):
+        db.stale_applications(conn, -1, today=NOW)
+    before = [dict(r) for r in conn.execute("SELECT * FROM applications")]
+    history = conn.execute("SELECT COUNT(*) FROM status_history").fetchone()[0]
+    _stale(conn)
+    assert [dict(r) for r in conn.execute("SELECT * FROM applications")] == before
+    assert conn.execute("SELECT COUNT(*) FROM status_history").fetchone()[0] == history
+
+
+def test_stale_empty(conn):
+    assert _stale(conn) == {"today": "2026-12-05", "days": 30, "count": 0, "stale": []}
