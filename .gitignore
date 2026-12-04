@@ -1,5 +1,25 @@
+# 가상환경, 캐시, 빌드 산출물
 .venv/
 __pycache__/
 *.egg-info/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# 개인 지원 데이터: DB, SQLite 보조 파일, 자동 백업, 내보낸 캘린더
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
+backups/
+*.ics
+
+# 토큰, 비밀 값
+.env
+.env.*
+
+# 개인 편집기/도구 설정
+.claude/
+.vscode/

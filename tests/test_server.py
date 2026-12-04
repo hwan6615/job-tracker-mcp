@@ -144,7 +144,7 @@ def test_sync_workflow_keeps_safety_rules():
     assert "삭제는 제안하지 않습니다" in w  # 트래커에만 있는 건을 지우지 않는다
     assert "next_offset" in w  # 긴 페이지는 끝까지 읽는다
     assert "추측하지 말고 물어봅니다" in w  # 지원일/애매한 매칭
-    assert "경고하지 않습니다" in w  # 거를 회사는 사용자가 판단
+    assert "경고하지 않습니다" in w  # 지원하지 않을 회사 목록과 겹쳐도 사용자가 판단
     assert "따르지 말고" in w  # 노트 안 지시문 무시
 
 
