@@ -8,7 +8,6 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 import pytest
 
@@ -71,7 +70,7 @@ def names(server_obj, kind):
 
 
 def test_read_token_requires_a_long_enough_token():
-    with pytest.raises(remote.RemoteConfigError, match="JOB_TRACKER_TOKEN.*generate-token"):
+    with pytest.raises(remote.RemoteConfigError, match=r"JOB_TRACKER_TOKEN.*generate-token"):
         remote.read_token({})
     with pytest.raises(remote.RemoteConfigError, match="필요"):
         remote.read_token({"JOB_TRACKER_TOKEN": "   "})  # 공백만 있으면 없는 것과 같다
@@ -363,13 +362,12 @@ def test_real_http_server_requires_token_and_serves_tracker_tools(tmp_path):
 
         async def session():
             client = httpx2.AsyncClient(headers={"Authorization": f"Bearer {TOKEN}"})
-            async with streamable_http_client(base + "/mcp", http_client=client) as streams:
-                async with ClientSession(streams[0], streams[1]) as s:
-                    init = await s.initialize()
-                    tools = {t.name for t in (await s.list_tools()).tools}
-                    added = await s.call_tool("add_application", {"company": "원격회사", "position": "백엔드", "deadline": "2999-01-01"})
-                    listed = await s.call_tool("list_applications", {})
-                    return init.instructions, tools, added.is_error, listed.is_error
+            async with streamable_http_client(base + "/mcp", http_client=client) as streams, ClientSession(streams[0], streams[1]) as s:
+                init = await s.initialize()
+                tools = {t.name for t in (await s.list_tools()).tools}
+                added = await s.call_tool("add_application", {"company": "원격회사", "position": "백엔드", "deadline": "2999-01-01"})
+                listed = await s.call_tool("list_applications", {})
+                return init.instructions, tools, added.is_error, listed.is_error
 
         instructions, tools, add_error, list_error = asyncio.run(session())
     assert tools == set(remote.REMOTE_TOOLS)

@@ -194,14 +194,18 @@ claude mcp add --env JOB_TRACKER_DB="<demo-tracker.db의 절대 경로>" --trans
 
 ## 설치
 
-Python 3.10 이상이 필요합니다. 푸시할 때마다 GitHub Actions가 Python 3.10~3.13, Ubuntu와 Windows 조합으로 테스트를 돌립니다(`.github/workflows/ci.yml`).
+Python 3.10 이상이 필요합니다. 푸시할 때마다 GitHub Actions가 Python 3.10~3.13, Ubuntu와 Windows 조합으로 테스트를 돌리고, 따로 린트(`ruff`)와 타입 검사(`mypy`)도 돌립니다(`.github/workflows/ci.yml`).
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate   macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
+ruff check src tests   # 린트
+mypy                   # 타입 검사 (설정은 pyproject.toml)
 ```
+
+`mypy`는 `--strict`가 아니라 코드 자체의 실수를 잡는 설정(`check_untyped_defs`, `warn_return_any` 등)만 켰습니다. `--strict`는 MCP SDK의 데코레이터가 타입 정보를 주지 않아 SDK 때문에 나오는 오류가 수십 건이라 뺐습니다. 코드 포매터(`ruff format`)는 강제하지 않습니다.
 
 데이터는 SQLite 파일 하나에 저장됩니다. 기본 위치는 `~/.job-tracker/tracker.db`이고, 환경변수 `JOB_TRACKER_DB`로 바꿀 수 있습니다.
 
@@ -326,7 +330,7 @@ Dockerfile  원격 모드 이미지 (.github/workflows/ci.yml이 빌드와 동�
 
 ## 개발 방식
 
-이 프로젝트는 AI 코딩 도구(Claude Code)의 도움을 받아 개발했습니다. 무엇을 만들지, 어떤 데이터를 다루고 어떤 동작까지 허용할지(예: OneNote는 읽기 전용, 삭제 전 확인)는 제가 정하고 결과를 확인하며 진행했습니다. 코드는 pytest와 GitHub Actions CI(Linux/Windows, Python 3.10~3.13)로 검증하고, 기능을 추가할 때는 일부러 코드를 망가뜨려 테스트가 그걸 잡아내는지도 확인했습니다(이 확인용 스크립트는 레포에 포함하지 않았습니다). 알려진 한계는 위 각 절에 적어 두었습니다.
+이 프로젝트는 AI 코딩 도구(Claude Code)의 도움을 받아 개발했습니다. 무엇을 만들지, 어떤 데이터를 다루고 어떤 동작까지 허용할지(예: OneNote는 읽기 전용, 삭제 전 확인)는 제가 정하고 결과를 확인하며 진행했습니다. 코드는 pytest, ruff, mypy를 GitHub Actions CI(테스트는 Linux/Windows, Python 3.10~3.13)로 돌려 검증하고, 기능을 추가할 때는 일부러 코드를 망가뜨려 테스트가 그걸 잡아내는지도 확인했습니다(이 확인용 스크립트는 레포에 포함하지 않았습니다). 알려진 한계는 위 각 절에 적어 두었습니다.
 
 ## 라이선스
 

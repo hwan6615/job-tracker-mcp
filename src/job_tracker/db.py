@@ -106,7 +106,7 @@ def _check_status(status: str) -> str:
 
 
 def _get(conn: sqlite3.Connection, application_id: int) -> sqlite3.Row:
-    row = conn.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
+    row: sqlite3.Row | None = conn.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
     if row is None:
         raise TrackerError(f"id={application_id} 지원 건이 없습니다.")
     return row
@@ -150,6 +150,7 @@ def add_application(
             )
     except sqlite3.IntegrityError:
         raise TrackerError(f"이미 등록된 지원 건입니다: {company} / {position}") from None
+    assert cur.lastrowid is not None  # INSERT가 성공했으니 항상 값이 있다(타입 검사용)
     return dict(_get(conn, cur.lastrowid))
 
 
@@ -322,7 +323,7 @@ def upcoming(conn: sqlite3.Connection, days: int = 7, today: date | None = None)
 
 
 def summary(conn: sqlite3.Connection) -> dict:
-    counts = {s: 0 for s in STATUSES}
+    counts = dict.fromkeys(STATUSES, 0)
     for r in conn.execute("SELECT status, COUNT(*) AS n FROM applications GROUP BY status"):
         counts[r["status"]] = r["n"]
     return {"total": sum(counts.values()), "by_status": counts}

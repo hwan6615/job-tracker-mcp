@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 dependencies = ["mcp>=2,<3", "certifi"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
 
 [project.scripts]
 job-tracker = "job_tracker.server:main"
@@ -21,3 +21,28 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 140
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: import 정렬, B: bugbear, UP: 최신 문법, SIM: 단순화, C4: comprehension, RUF: ruff 고유 규칙
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF"]
+# RUF001~003: 한글 주석/문자열의 전각 문자를 모호한 문자로 오탐한다.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# 테스트는 기대 문자열과 긴 단언이 많아 줄 길이를 보지 않는다.
+"tests/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src"]
+# --strict는 MCP SDK의 데코레이터가 타입 정보를 주지 않아 수십 건이 SDK 탓으로 나온다. 코드 자체의 실수를 잡는 설정만 켠다.
+check_untyped_defs = true
+no_implicit_optional = true
+warn_return_any = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unreachable = true

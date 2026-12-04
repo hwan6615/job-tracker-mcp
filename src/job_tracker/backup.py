@@ -110,6 +110,6 @@ def ensure_today(today: date | None = None) -> dict | None:
         _checked.add(key)
         try:
             return run(src, today=today)
-        except Exception as e:  # noqa: BLE001 - 백업 실패가 도구 호출을 막지 않게 모두 삼킨다
+        except Exception as e:  # 백업 실패가 도구 호출을 막지 않게 모두 삼킨다
             print(f"[job-tracker] 자동 백업에 실패했습니다: {e}", file=sys.stderr)
             return {"status": "failed", "error": str(e)}

@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 from datetime import date
 from html.parser import HTMLParser
+from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import certifi
@@ -54,7 +55,7 @@ def validate_url(url: str, allow_private: bool = False) -> None:
     except socket.gaierror:
         raise TrackerError(f"호스트를 찾을 수 없습니다: {parts.hostname}") from None
     for info in infos:
-        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        ip = ipaddress.ip_address(str(info[4][0]).split("%")[0])  # IPv6 주소 뒤의 %스코프 id는 뗀다
         if not ip.is_global:
             raise TrackerError("내부 네트워크 주소는 가져올 수 없습니다.")
 
@@ -63,7 +64,7 @@ def validate_url(url: str, allow_private: bool = False) -> None:
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):  # noqa: D401
+    def redirect_request(self, *args, **kwargs):
         return None  # 리다이렉트는 fetch_html에서 직접 처리한다
 
 
@@ -189,7 +190,7 @@ class _Extractor(HTMLParser):
 
 
 def _find_job_posting(blocks: list[str]) -> dict | None:
-    def walk(node):
+    def walk(node: Any) -> dict | None:
         if isinstance(node, list):
             for item in node:
                 if (found := walk(item)) is not None:

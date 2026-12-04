@@ -184,7 +184,7 @@ def test_server_backs_up_on_first_use_and_survives_backup_failure(monkeypatch, t
     monkeypatch.setenv("JOB_TRACKER_DB", str(path))
     rows = server.list_applications()  # 그날 첫 사용
     assert len(rows) == 1
-    made = [n for n in names(tmp_path / "backups")]
+    made = list(names(tmp_path / "backups"))
     assert made == [f"tracker-{date.today().isoformat()}.db"]
     # 백업이 터져도 도구는 정상 동작한다
     backup._checked.clear()

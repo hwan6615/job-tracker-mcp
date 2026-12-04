@@ -61,7 +61,7 @@ Call = Callable[..., str]  # call(op, **kwargs) -> XML 문자열
 
 
 def _powershell_path() -> str:
-    root = os.environ.get("SystemRoot", r"C:\Windows")
+    root = os.environ.get("SYSTEMROOT", r"C:\Windows")  # Windows의 환경변수 이름은 대소문자를 구분하지 않는다
     p = Path(root) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
     return str(p) if p.exists() else "powershell.exe"
 

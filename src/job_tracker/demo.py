@@ -127,7 +127,7 @@ def _is_demo_db(path: Path) -> bool:
     try:
         conn = sqlite3.connect(f"file:{path.resolve().as_posix()}?mode=ro", uri=True)
         try:
-            return conn.execute("PRAGMA user_version").fetchone()[0] == DEMO_MARKER
+            return bool(conn.execute("PRAGMA user_version").fetchone()[0] == DEMO_MARKER)
         finally:
             conn.close()
     except sqlite3.Error:
@@ -172,7 +172,8 @@ def report(conn: sqlite3.Connection, target: Path, today: date) -> str:
     s = db.summary(conn)
     lines = [
         f"데모 DB를 만들었습니다: {target.resolve()}",
-        f"가상의 회사 {s['total']}곳, 날짜는 오늘({today.isoformat()}) 기준입니다. 실제 데이터가 아니고 실제 트래커 DB는 건드리지 않았습니다.",
+        f"가상의 회사 {s['total']}곳, 날짜는 오늘({today.isoformat()}) 기준입니다. "
+        "실제 데이터가 아니고 실제 트래커 DB는 건드리지 않았습니다.",
         "",
         "[현황] " + " · ".join(f"{k} {v}" for k, v in s["by_status"].items() if v) + f"  (총 {s['total']})",
         "",
@@ -180,7 +181,8 @@ def report(conn: sqlite3.Connection, target: Path, today: date) -> str:
     ]
     for st in db.stage_stats(conn)["stages"]:
         lines.append(
-            f"  {st['from']} → {st['to']}: 통과 {st['advanced']} · 탈락 {st['eliminated']} · 대기 {st['pending']} (통과율 {_pct(st['pass_rate'])})"
+            f"  {st['from']} → {st['to']}: 통과 {st['advanced']} · 탈락 {st['eliminated']} · "
+            f"대기 {st['pending']} (통과율 {_pct(st['pass_rate'])})"
         )
     up = db.upcoming(conn, 14, today)
     items = [(d["deadline"], "마감", d["company"], d["position"]) for d in up["deadlines"]]

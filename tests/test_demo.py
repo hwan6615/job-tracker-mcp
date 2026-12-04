@@ -40,7 +40,7 @@ def make(tmp_path, today=TODAY, name="demo.db"):
 
 def test_demo_data_definition_is_consistent():
     funnel = db.FUNNEL
-    for company, position, days_ago, stages in demo.APPLICATIONS:
+    for company, _position, days_ago, stages in demo.APPLICATIONS:
         path = stages.split(">")
         assert path[0] == "지원" and days_ago > 0
         assert all(s in db.STATUSES for s in path), company

@@ -362,7 +362,7 @@ def test_powershell_request_is_base64_not_interpolated(monkeypatch):
 
     class R:
         returncode = 0
-        stdout = base64.b64encode("<ok/>".encode("utf-8"))
+        stdout = base64.b64encode(b"<ok/>")
         stderr = b""
 
     def fake_run(cmd, env, **kw):
