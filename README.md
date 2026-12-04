@@ -324,6 +324,10 @@ Dockerfile  원격 모드 이미지 (.github/workflows/ci.yml이 빌드와 동�
 - [x] 원격 서버 형태(Streamable HTTP, 토큰 인증, Docker)
 - [ ] 실제 호스팅(HTTPS), 사용자별 계정
 
+## 개발 방식
+
+이 프로젝트는 AI 코딩 도구(Claude Code)의 도움을 받아 개발했습니다. 무엇을 만들지, 어떤 데이터를 다루고 어떤 동작까지 허용할지(예: OneNote는 읽기 전용, 삭제 전 확인)는 제가 정하고 결과를 확인하며 진행했습니다. 코드는 pytest와 GitHub Actions CI(Linux/Windows, Python 3.10~3.13)로 검증하고, 기능을 추가할 때는 일부러 코드를 망가뜨려 테스트가 그걸 잡아내는지도 확인했습니다(이 확인용 스크립트는 레포에 포함하지 않았습니다). 알려진 한계는 위 각 절에 적어 두었습니다.
+
 ## 라이선스
 
 MIT. 자세한 내용은 [LICENSE](LICENSE)를 보세요.
