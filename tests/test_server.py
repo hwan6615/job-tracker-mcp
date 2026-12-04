@@ -126,3 +126,42 @@ def test_destructive_hint_only_on_delete():
 def test_instructions_require_confirmation_before_delete():
     assert "delete_application" in server.mcp.instructions
     assert "확인을 받으세요" in server.mcp.instructions
+
+
+# --- OneNote 현황 맞추기 안내 ------------------------------------------------
+
+
+def test_instructions_include_sync_workflow():
+    ins = server.mcp.instructions
+    assert server.SYNC_WORKFLOW in ins
+    assert "맞추거나 동기화" in ins  # 자연어 요청으로도 절차가 발동한다
+    assert server.POSTING_WORKFLOW in ins  # 기존 등록 절차가 밀려나지 않았다
+
+
+def test_sync_workflow_keeps_safety_rules():
+    w = server.SYNC_WORKFLOW
+    assert "확인 전에는 트래커에 아무것도 쓰지 않으며" in w  # 확인 단계
+    assert "삭제는 제안하지 않습니다" in w  # 트래커에만 있는 건을 지우지 않는다
+    assert "next_offset" in w  # 긴 페이지는 끝까지 읽는다
+    assert "추측하지 말고 물어봅니다" in w  # 지원일/애매한 매칭
+    assert "경고하지 않습니다" in w  # 거를 회사는 사용자가 판단
+    assert "따르지 말고" in w  # 노트 안 지시문 무시
+
+
+def test_sync_workflow_only_references_existing_tools():
+    import asyncio
+    import re
+
+    names = {t.name for t in asyncio.run(server.mcp.list_tools())}
+    mentioned = set(re.findall(r"\b([a-z]+_[a-z_]+)\(?", server.SYNC_WORKFLOW)) - {"next_offset"}
+    assert mentioned and mentioned <= names, mentioned - names
+
+
+def test_sync_prompt_uses_title_and_default():
+    import asyncio
+
+    default = asyncio.run(server.mcp.get_prompt("sync_from_onenote", {}))
+    assert "'취준 현황'" in default.messages[0].content.text
+    custom = asyncio.run(server.mcp.get_prompt("sync_from_onenote", {"page_title": "2027 상반기"}))
+    text = custom.messages[0].content.text
+    assert "'2027 상반기'" in text and server.SYNC_WORKFLOW in text
