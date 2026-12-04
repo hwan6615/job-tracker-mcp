@@ -1,5 +1,7 @@
 # job-tracker-mcp
 
+[![CI](https://github.com/hwan6615/job-tracker-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hwan6615/job-tracker-mcp/actions/workflows/ci.yml)
+
 취업 지원 현황(공고, 진행 상태, 코테/면접 일정)을 Claude 같은 MCP 클라이언트에서 자연어로 관리하는 MCP 서버입니다.
 
 > "이번 주 마감 임박한 거 알려줘" / "카카오 서류 통과로 바꿔줘" / "다음 주 면접 일정 정리해줘"
@@ -127,7 +129,7 @@
 
 ## 설치
 
-Python 3.10 이상이 필요합니다.
+Python 3.10 이상이 필요합니다. 푸시할 때마다 GitHub Actions가 Python 3.10~3.13, Ubuntu와 Windows 조합으로 테스트를 돌립니다(`.github/workflows/ci.yml`).
 
 ```bash
 python -m venv .venv
