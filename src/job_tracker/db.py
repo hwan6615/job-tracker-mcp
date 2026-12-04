@@ -328,6 +328,74 @@ def summary(conn: sqlite3.Connection) -> dict:
     return {"total": sum(counts.values()), "by_status": counts}
 
 
+# 통과율 계산에 쓰는 전형 순서. 탈락은 어느 단계에서든 날 수 있어서 순서에 넣지 않는다.
+FUNNEL: list[str] = ["지원", "서류통과", "코테", "면접", "최종합격"]
+_FUNNEL_RANK = {s: i for i, s in enumerate(FUNNEL, start=1)}
+
+
+def stage_stats(conn: sqlite3.Connection, since: str | None = None) -> dict:
+    """단계별 통과율. 지원한 건(관심 제외)만 대상으로 한다.
+
+    - 건이 도달한 단계 = 상태 이력에 한 번이라도 기록된 가장 높은 단계(탈락 제외).
+      건너뛴 단계(예: 코테 없이 면접)는 통과한 것으로 센다.
+    - 통과율 = 다음 단계로 간 건 / (다음 단계로 간 건 + 그 단계에서 탈락한 건).
+      아직 결과를 기다리는 건(pending)은 분모에서 뺀다.
+    - 탈락으로만 기록돼 어느 단계에서 떨어졌는지 알 수 없는 건은 통과율에서 빼고 따로 센다.
+    - since(YYYY-MM-DD)를 주면 그 날짜 이후에 지원한 건만 본다.
+    """
+    since = _parse_date(since, "since")
+    sql = "SELECT id, status FROM applications WHERE status != '관심'"
+    params: tuple = ()
+    if since is not None:
+        sql += " AND applied_at >= ?"
+        params = (since,)
+    apps = conn.execute(sql, params).fetchall()
+
+    best: dict[int, int] = {a["id"]: 0 for a in apps}
+    for h in conn.execute("SELECT application_id, status FROM status_history"):
+        rank = _FUNNEL_RANK.get(h["status"], 0)
+        if h["application_id"] in best and rank > best[h["application_id"]]:
+            best[h["application_id"]] = rank
+
+    unknown = 0  # 탈락 기록뿐이라 단계를 알 수 없는 건
+    counted: list[tuple[int, bool]] = []  # (도달한 최고 단계, 탈락 여부)
+    for a in apps:
+        rank, rejected = best[a["id"]], a["status"] == "탈락"
+        if rank == 0:
+            unknown += rejected
+            continue
+        counted.append((rank, rejected))
+
+    stages = []
+    for i, stage in enumerate(FUNNEL[:-1], start=1):
+        reached = sum(1 for r, _ in counted if r >= i)
+        advanced = sum(1 for r, _ in counted if r >= i + 1)
+        eliminated = sum(1 for r, rej in counted if r == i and rej)
+        decided = advanced + eliminated
+        stages.append(
+            {
+                "from": stage,
+                "to": FUNNEL[i],
+                "reached": reached,
+                "advanced": advanced,
+                "eliminated": eliminated,
+                "pending": reached - decided,
+                "pass_rate": round(advanced / decided, 3) if decided else None,
+            }
+        )
+    rejected_total = sum(1 for _, rej in counted if rej)
+    passed_total = sum(1 for r, rej in counted if r == len(FUNNEL) and not rej)
+    return {
+        "since": since,
+        "applied": len(counted),
+        "final_pass": passed_total,
+        "rejected": rejected_total,
+        "pending": len(counted) - passed_total - rejected_total,
+        "rejected_unknown_stage": unknown,
+        "stages": stages,
+    }
+
+
 def history(conn: sqlite3.Connection, application_id: int) -> list[dict]:
     _get(conn, application_id)
     rows = conn.execute(

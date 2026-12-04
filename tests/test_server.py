@@ -165,3 +165,23 @@ def test_sync_prompt_uses_title_and_default():
     custom = asyncio.run(server.mcp.get_prompt("sync_from_onenote", {"page_title": "2027 상반기"}))
     text = custom.messages[0].content.text
     assert "'2027 상반기'" in text and server.SYNC_WORKFLOW in text
+
+
+# --- get_stats ---------------------------------------------------------------
+
+
+def test_get_stats_tool(tmp_path, monkeypatch):
+    import asyncio
+
+    monkeypatch.setenv("JOB_TRACKER_DB", str(tmp_path / "t.db"))
+    a = server.add_application("카카오", "백엔드", status="지원", applied_at="2026-10-01")
+    server.update_status(a["id"], "서류통과")
+    server.add_application("네이버", "서버", status="지원", applied_at="2026-10-02")
+    s = _in_new_thread(server.get_stats)
+    assert s["applied"] == 2 and s["stages"][0]["pass_rate"] == 1.0 and s["stages"][0]["pending"] == 1
+    assert _in_new_thread(server.get_stats, "2026-10-02")["applied"] == 1
+    with pytest.raises(ToolError, match="YYYY-MM-DD"):
+        server.get_stats("작년")
+    tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["get_stats"]
+    assert tool.annotations.read_only_hint is True
+    assert "since" not in tool.input_schema.get("required", [])

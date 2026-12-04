@@ -250,6 +250,26 @@ def get_history(application_id: int) -> list[dict]:
         return db.history(c, application_id)
 
 
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True))
+@user_errors
+def get_stats(since: str | None = None) -> dict:
+    """지원한 건의 단계별 통과율(지원→서류통과→코테→면접→최종합격)을 계산합니다. 읽기 전용입니다.
+
+    stages의 각 항목은 해당 단계에 도달한 건수(reached), 다음 단계로 간 건수(advanced), 그 단계에서
+    탈락한 건수(eliminated), 아직 결과를 기다리는 건수(pending)와 통과율(pass_rate)입니다.
+    pass_rate는 결과가 난 건만(advanced / (advanced + eliminated)) 계산하고, 결과가 난 건이 없으면
+    null입니다. 진행 중인 건은 탈락으로 세지 않습니다. 코테 같은 단계를 건너뛴 건은 통과한 것으로
+    셉니다. 탈락으로만 기록돼 어느 단계에서 떨어졌는지 모르는 건은 rejected_unknown_stage로 따로
+    알려주며 통과율에는 들어가지 않습니다. 표본이 적으면(결과 난 건이 몇 건 안 되면) 비율이 크게
+    흔들리므로 건수와 함께 전하세요.
+
+    Args:
+        since: 이 날짜(YYYY-MM-DD) 이후에 지원한 건만 계산합니다. 비우면 전체입니다
+    """
+    with database() as c:
+        return db.stage_stats(c, since)
+
+
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
 @user_errors
 def fetch_job_posting(url: str) -> dict:

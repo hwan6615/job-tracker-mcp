@@ -242,3 +242,95 @@ def test_delete_then_reregister_same_company(conn):
     again = db.add_application(conn, "카카오", "백엔드")  # UNIQUE 충돌 없이 다시 등록 가능
     assert again["id"] > a["id"]  # AUTOINCREMENT라 삭제된 id가 재사용되지 않는다
     assert [r["company"] for r in db.list_applications(conn)] == ["카카오"]
+
+
+# --- stage_stats (단계별 통과율) ---------------------------------------------
+
+
+def _walk(conn, company, *statuses, applied_at="2026-10-01"):
+    """첫 상태로 등록하고 나머지 상태를 차례로 거친다."""
+    a = db.add_application(conn, company, "x", status=statuses[0], applied_at=applied_at if statuses[0] != "관심" else None)
+    for s in statuses[1:]:
+        db.update_status(conn, a["id"], s)
+    return a
+
+
+def _funnel_fixture(conn):
+    _walk(conn, "A", "지원")  # 지원 단계에서 대기
+    _walk(conn, "B", "지원", "탈락")  # 서류 탈락
+    _walk(conn, "C", "지원", "서류통과", "탈락")
+    _walk(conn, "D", "지원", "서류통과", "코테", "면접", "최종합격")
+    _walk(conn, "E", "지원", "서류통과", "면접")  # 코테 건너뜀, 면접 대기
+    _walk(conn, "F", "탈락")  # 탈락으로만 기록 -> 단계 모름
+    _walk(conn, "G", "관심")  # 지원 안 함 -> 제외
+    _walk(conn, "H", "지원", "서류통과", "코테", "탈락")
+
+
+def test_stage_stats_funnel(conn):
+    _funnel_fixture(conn)
+    s = db.stage_stats(conn)
+    assert (s["applied"], s["final_pass"], s["rejected"], s["pending"]) == (6, 1, 3, 2)
+    assert s["rejected_unknown_stage"] == 1
+    by = {x["from"]: x for x in s["stages"]}
+    assert [x["from"] for x in s["stages"]] == ["지원", "서류통과", "코테", "면접"]
+    assert (by["지원"]["reached"], by["지원"]["advanced"], by["지원"]["eliminated"], by["지원"]["pending"]) == (6, 4, 1, 1)
+    assert by["지원"]["pass_rate"] == 0.8  # 4 / (4 + 1): 대기 중인 A는 분모에서 빠진다
+    assert (by["서류통과"]["reached"], by["서류통과"]["advanced"], by["서류통과"]["eliminated"]) == (4, 3, 1)
+    assert by["서류통과"]["pass_rate"] == 0.75
+    assert (by["코테"]["reached"], by["코테"]["advanced"], by["코테"]["eliminated"]) == (3, 2, 1)  # E는 코테를 통과한 것으로 센다
+    assert (by["면접"]["reached"], by["면접"]["advanced"], by["면접"]["pending"]) == (2, 1, 1)
+    assert by["면접"]["pass_rate"] == 1.0
+
+
+def test_stage_stats_stage_counts_are_consistent(conn):
+    _funnel_fixture(conn)
+    for x in db.stage_stats(conn)["stages"]:
+        assert x["reached"] == x["advanced"] + x["eliminated"] + x["pending"]
+
+
+def test_stage_stats_pending_is_not_counted_as_rejection(conn):
+    _walk(conn, "A", "지원")
+    _walk(conn, "B", "지원", "서류통과")
+    s = db.stage_stats(conn)
+    assert s["rejected"] == 0 and s["pending"] == 2
+    assert s["stages"][0]["pass_rate"] == 1.0  # B만 결과가 났고 통과
+    assert s["stages"][1]["pass_rate"] is None  # 결과 난 건이 없으면 비율을 만들지 않는다
+
+
+def test_stage_stats_empty(conn):
+    s = db.stage_stats(conn)
+    assert s["applied"] == 0 and s["rejected_unknown_stage"] == 0
+    assert all(x["reached"] == 0 and x["pass_rate"] is None for x in s["stages"])
+
+
+def test_stage_stats_uses_highest_stage_ever_reached(conn):
+    a = _walk(conn, "A", "지원", "서류통과", "코테")
+    db.update_status(conn, a["id"], "서류통과", note="코테 결과 정정")  # 되돌려도 코테에 도달했던 기록은 남는다
+    db.update_status(conn, a["id"], "탈락")
+    stage = {x["from"]: x for x in db.stage_stats(conn)["stages"]}
+    assert stage["코테"]["eliminated"] == 1 and stage["서류통과"]["eliminated"] == 0
+
+
+def test_stage_stats_since_filters_by_applied_at(conn):
+    _walk(conn, "OLD", "지원", "탈락", applied_at="2025-10-01")
+    _walk(conn, "NEW1", "지원", "서류통과", applied_at="2026-10-01")
+    _walk(conn, "NEW2", "지원", "탈락", applied_at="2026-10-02")
+    assert db.stage_stats(conn)["applied"] == 3
+    s = db.stage_stats(conn, since="2026-01-01")
+    assert s["applied"] == 2 and s["since"] == "2026-01-01"
+    assert s["rejected"] == 1
+    with pytest.raises(db.TrackerError, match="YYYY-MM-DD"):
+        db.stage_stats(conn, since="작년")
+
+
+def test_stage_stats_does_not_modify_data(conn):
+    _funnel_fixture(conn)
+    before = [dict(r) for r in conn.execute("SELECT * FROM applications ORDER BY id")]
+    db.stage_stats(conn)
+    assert [dict(r) for r in conn.execute("SELECT * FROM applications ORDER BY id")] == before
+
+
+def test_stage_stats_excludes_application_moved_back_to_interest(conn):
+    _walk(conn, "A", "지원", "관심")  # 지원했다가 다시 관심으로 돌린 건은 지원한 건으로 세지 않는다
+    s = db.stage_stats(conn)
+    assert s["applied"] == 0 and s["stages"][0]["reached"] == 0
