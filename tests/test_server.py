@@ -34,3 +34,36 @@ def test_tools_work_across_threads():
 def test_user_errors_become_tool_errors_with_message():
     with pytest.raises(ToolError, match="지원 건이 없습니다"):
         server.update_status(999, "지원")
+
+
+def _schemas():
+    import asyncio
+
+    return {t.name: t.input_schema for t in asyncio.run(server.mcp.list_tools())}
+
+
+def _enum(prop: dict) -> list:
+    """Literal은 enum 또는 (Optional이면) anyOf 안의 enum으로 나온다."""
+    if "enum" in prop:
+        return prop["enum"]
+    for branch in prop.get("anyOf", []):
+        if "enum" in branch:
+            return branch["enum"]
+    return []
+
+
+def test_schema_exposes_allowed_values():
+    schemas = _schemas()
+    statuses = server.db.STATUSES
+    for tool in ("add_application", "update_status", "list_applications"):
+        assert _enum(schemas[tool]["properties"]["status"]) == statuses, tool
+    assert _enum(schemas["add_event"]["properties"]["kind"]) == server.db.EVENT_KINDS
+
+
+def test_invalid_enum_rejected_before_reaching_db():
+    import asyncio
+
+    with pytest.raises(ToolError, match="status"):
+        asyncio.run(server.mcp.call_tool("add_application", {"company": "A", "position": "B", "status": "합격?"}))
+    with pytest.raises(ToolError, match="kind"):
+        asyncio.run(server.mcp.call_tool("add_event", {"application_id": 1, "kind": "파티", "scheduled_at": "2026-12-08"}))

@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import db
+from .db import EventKind, Status
 
 mcp = MCPServer(
     "job-tracker",
@@ -60,7 +61,7 @@ def add_application(
     position: str,
     url: str | None = None,
     deadline: str | None = None,
-    status: str = "관심",
+    status: Status = "관심",
     memo: str | None = None,
 ) -> dict:
     """새 지원 건(회사/직무)을 등록합니다.
@@ -79,7 +80,7 @@ def add_application(
 
 @mcp.tool()
 @user_errors
-def update_status(application_id: int, status: str, note: str | None = None) -> dict:
+def update_status(application_id: int, status: Status, note: str | None = None) -> dict:
     """지원 건의 진행 상태를 변경하고 이력을 남깁니다.
 
     Args:
@@ -94,7 +95,7 @@ def update_status(application_id: int, status: str, note: str | None = None) -> 
 @mcp.tool()
 @user_errors
 def list_applications(
-    status: str | None = None, company: str | None = None, active_only: bool = False
+    status: Status | None = None, company: str | None = None, active_only: bool = False
 ) -> list[dict]:
     """지원 건을 마감일 빠른 순으로 조회합니다. id를 찾을 때도 사용하세요.
 
@@ -110,7 +111,7 @@ def list_applications(
 @mcp.tool()
 @user_errors
 def add_event(
-    application_id: int, kind: str, scheduled_at: str, memo: str | None = None
+    application_id: int, kind: EventKind, scheduled_at: str, memo: str | None = None
 ) -> dict:
     """코테/면접 같은 일정을 지원 건에 추가합니다.
 

@@ -6,9 +6,13 @@ import os
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Literal, get_args
 
-STATUSES = ["관심", "지원", "서류통과", "코테", "면접", "최종합격", "탈락"]
-EVENT_KINDS = ["코테", "면접", "서류마감", "기타"]
+# 허용 값의 단일 출처. MCP 도구 스키마(enum)와 DB 검증이 모두 이 타입을 따른다.
+Status = Literal["관심", "지원", "서류통과", "코테", "면접", "최종합격", "탈락"]
+EventKind = Literal["코테", "면접", "서류마감", "기타"]
+STATUSES: list[str] = list(get_args(Status))
+EVENT_KINDS: list[str] = list(get_args(EventKind))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS applications (
