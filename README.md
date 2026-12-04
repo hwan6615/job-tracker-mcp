@@ -257,3 +257,7 @@ Dockerfile  원격 모드 이미지 (.github/workflows/ci.yml이 빌드와 동�
 - [x] DB 자동 백업
 - [x] 원격 서버 형태(Streamable HTTP, 토큰 인증, Docker)
 - [ ] 실제 호스팅(HTTPS), 사용자별 계정
+
+## 라이선스
+
+MIT. 자세한 내용은 [LICENSE](LICENSE)를 보세요.
