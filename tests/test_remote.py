@@ -336,11 +336,19 @@ def post(url, token=None, host=None):
     if host:
         headers["Host"] = host
     body = b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}'
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers, method="POST"), timeout=10) as r:
-            return r.status
-    except urllib.error.HTTPError as e:
-        return e.code
+    # 서버가 요청 본문을 읽기 전에 401을 보내고 연결을 닫으면, 드물게 클라이언트가 응답을 읽기 전에 연결이 리셋된다
+    # (특히 Windows). 그건 이 테스트가 보려는 것(상태 코드)과 무관해서 연결 리셋에 한해 몇 번 재시도한다.
+    # 서버가 항상 연결을 끊는다면 마지막 시도에서도 실패하므로 진짜 결함은 그대로 잡힌다.
+    for attempt in range(3):
+        try:
+            request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+            with urllib.request.urlopen(request, timeout=10) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+        except ConnectionError:
+            if attempt == 2:
+                raise
 
 
 def test_real_http_server_requires_token_and_serves_tracker_tools(tmp_path):
