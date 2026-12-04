@@ -120,14 +120,22 @@ def add_application(
     deadline: str | None = None,
     status: str = "관심",
     memo: str | None = None,
+    applied_at: str | None = None,
 ) -> dict:
     company, position = company.strip(), position.strip()
     if not company or not position:
         raise TrackerError("company와 position은 비워둘 수 없습니다.")
     _check_status(status)
     deadline = _parse_date(deadline, "deadline")
+    applied_at = _parse_date(applied_at, "applied_at")
+    if applied_at is not None:
+        if status == "관심":
+            raise TrackerError("'관심' 상태에는 지원일(applied_at)을 지정할 수 없습니다.")
+        if date.fromisoformat(applied_at) > date.today():
+            raise TrackerError("지원일(applied_at)은 오늘 이후일 수 없습니다.")
+    elif status != "관심":
+        applied_at = date.today().isoformat()
     now = _now()
-    applied_at = date.today().isoformat() if status != "관심" else None
     try:
         with conn:
             cur = conn.execute(

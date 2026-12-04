@@ -196,13 +196,39 @@ def _allowed_pages(call: Call, allowed: list[tuple[str, str]]) -> dict[str, dict
     return out
 
 
-def read_page(call: Call, allowed: list[tuple[str, str]], page_id: str) -> dict:
+def read_page(
+    call: Call,
+    allowed: list[tuple[str, str]],
+    page_id: str,
+    offset: int = 0,
+    max_chars: int = MAX_PAGE_CHARS,
+) -> dict:
+    """페이지 내용을 텍스트로 읽는다. 긴 페이지는 offset으로 이어서 읽는다.
+
+    한 번에 최대 MAX_PAGE_CHARS자를 돌려주고, 남은 내용이 있으면 next_offset을 준다.
+    조각은 줄 단위로 끊어서 줄이 중간에 잘리지 않게 한다.
+    """
+    if offset < 0:
+        raise TrackerError("offset은 0 이상이어야 합니다.")
+    if max_chars < 1:
+        raise TrackerError("max_chars는 1 이상이어야 합니다.")
+    limit = min(max_chars, MAX_PAGE_CHARS)
     # 허용된 섹션의 페이지 id만 읽을 수 있다. 임의의 id는 거부한다.
     pages = _allowed_pages(call, allowed)
     meta = pages.get(page_id)
     if meta is None:
         raise TrackerError("허용된 섹션의 페이지가 아닙니다. onenote_list_pages로 id를 확인하세요.")
     text = page_xml_to_text(call("page", id=page_id))
+    total = len(text)
+    if offset > total or (offset == total and total > 0):
+        raise TrackerError(f"offset({offset})이 페이지 전체 길이({total}자) 이상입니다.")
+    end = min(offset + limit, total)
+    if end < total:  # 남은 내용이 있으면 마지막 줄바꿈에서 끊는다 (한 줄이 한도보다 길면 그대로 자른다)
+        cut = text.rfind("\n", offset, end)
+        if cut >= offset:
+            end = cut + 1
+    chunk = text[offset:end]
+    next_offset = end if end < total else None
     return {
         "notice": UNTRUSTED_NOTICE,
         "id": page_id,
@@ -210,8 +236,11 @@ def read_page(call: Call, allowed: list[tuple[str, str]], page_id: str) -> dict:
         "notebook": meta["notebook"],
         "section": meta["section"],
         "last_modified": meta["last_modified"],
-        "page_text": text[:MAX_PAGE_CHARS],
-        "page_text_truncated": len(text) > MAX_PAGE_CHARS,
+        "page_text": chunk,
+        "offset": offset,
+        "total_chars": total,
+        "next_offset": next_offset,  # None이면 끝까지 읽은 것. 아니면 이 값을 offset으로 다시 호출
+        "page_text_truncated": next_offset is not None,
     }
 
 

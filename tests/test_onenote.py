@@ -160,11 +160,91 @@ def test_read_page_returns_text_and_metadata():
     assert "신뢰할 수 없는" in r["notice"]
 
 
-def test_read_page_truncates(monkeypatch):
-    monkeypatch.setattr(on, "MAX_PAGE_CHARS", 10)
-    fake = FakeOneNote(contents={"{P1}": page_xml("제목", f"<one:OE>{t('가' * 50)}</one:OE>")})
+def _long_page(n_lines=40, width=20):
+    """줄마다 번호가 붙은 긴 페이지. 이어 읽기 결과를 원문과 비교하기 쉽다."""
+    oes = [f"<one:OE>{t(f'{i:03d}:' + '가' * width)}</one:OE>" for i in range(n_lines)]
+    return page_xml("제목", *oes)
+
+
+def _read_all(fake, **kw):
+    """next_offset이 null이 될 때까지 이어 읽어서 조각 목록을 돌려준다."""
+    chunks, offset = [], 0
+    while True:
+        r = on.read_page(fake, ALLOWED, "{P1}", offset=offset, **kw)
+        chunks.append(r)
+        if r["next_offset"] is None:
+            return chunks
+        assert r["next_offset"] > offset  # 항상 앞으로 진행한다 (무한 루프 방지)
+        offset = r["next_offset"]
+
+
+def test_read_page_short_page_is_complete():
+    fake = FakeOneNote(contents={"{P1}": page_xml("제목", f"<one:OE>{t('내용')}</one:OE>")})
     r = on.read_page(fake, ALLOWED, "{P1}")
-    assert len(r["page_text"]) == 10 and r["page_text_truncated"] is True
+    assert r["next_offset"] is None and r["page_text_truncated"] is False
+    assert r["offset"] == 0 and r["total_chars"] == len(r["page_text"])
+
+
+def test_read_page_paging_reassembles_exactly(monkeypatch):
+    monkeypatch.setattr(on, "MAX_PAGE_CHARS", 100)
+    xml = _long_page()
+    full = on.page_xml_to_text(xml)
+    chunks = _read_all(FakeOneNote(contents={"{P1}": xml}))
+    assert len(chunks) > 1
+    assert "".join(c["page_text"] for c in chunks) == full  # 빠지거나 겹치는 글자가 없다
+    assert all(len(c["page_text"]) <= 100 for c in chunks)
+    assert all(c["total_chars"] == len(full) for c in chunks)
+    assert chunks[0]["page_text_truncated"] is True and chunks[-1]["page_text_truncated"] is False
+
+
+def test_read_page_chunks_break_on_line_boundaries(monkeypatch):
+    monkeypatch.setattr(on, "MAX_PAGE_CHARS", 100)
+    chunks = _read_all(FakeOneNote(contents={"{P1}": _long_page()}))
+    for c in chunks[:-1]:
+        assert c["page_text"].endswith("\n")  # 줄이 중간에 잘리지 않는다
+
+
+def test_read_page_line_longer_than_limit_is_hard_cut(monkeypatch):
+    monkeypatch.setattr(on, "MAX_PAGE_CHARS", 10)
+    xml = page_xml("제목", f"<one:OE>{t('가' * 50)}</one:OE>")
+    full = on.page_xml_to_text(xml)
+    chunks = _read_all(FakeOneNote(contents={"{P1}": xml}))
+    assert "".join(c["page_text"] for c in chunks) == full  # 한 줄이 한도보다 길어도 끝까지 읽힌다
+
+
+def test_read_page_max_chars_is_capped_by_server_limit(monkeypatch):
+    monkeypatch.setattr(on, "MAX_PAGE_CHARS", 100)
+    fake = FakeOneNote(contents={"{P1}": _long_page()})
+    r = on.read_page(fake, ALLOWED, "{P1}", max_chars=10**9)  # 큰 값을 줘도 서버 한도를 넘지 않는다
+    assert len(r["page_text"]) <= 100
+    small = on.read_page(fake, ALLOWED, "{P1}", max_chars=30)
+    assert len(small["page_text"]) <= 30
+
+
+def test_read_page_offset_validation():
+    fake = FakeOneNote(contents={"{P1}": page_xml("제목", f"<one:OE>{t('내용')}</one:OE>")})
+    total = on.read_page(fake, ALLOWED, "{P1}")["total_chars"]
+    with pytest.raises(TrackerError, match="0 이상"):
+        on.read_page(fake, ALLOWED, "{P1}", offset=-1)
+    with pytest.raises(TrackerError, match="전체 길이"):
+        on.read_page(fake, ALLOWED, "{P1}", offset=total)
+    with pytest.raises(TrackerError, match="전체 길이"):
+        on.read_page(fake, ALLOWED, "{P1}", offset=total + 100)
+    with pytest.raises(TrackerError, match="1 이상"):
+        on.read_page(fake, ALLOWED, "{P1}", max_chars=0)
+
+
+def test_read_page_empty_page():
+    fake = FakeOneNote(contents={"{P1}": f'<one:Page xmlns:one="{NS}"/>'})
+    r = on.read_page(fake, ALLOWED, "{P1}")
+    assert r["page_text"] == "" and r["total_chars"] == 0 and r["next_offset"] is None
+
+
+def test_read_page_paging_does_not_bypass_allow_list():
+    fake = FakeOneNote(contents={"{R1}": _long_page()})
+    with pytest.raises(TrackerError, match="허용된 섹션의 페이지가 아닙니다"):
+        on.read_page(fake, ALLOWED, "{R1}", offset=5)
+    assert fake.read_ids() == []
 
 
 def test_page_xml_to_text_structure():

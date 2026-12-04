@@ -109,3 +109,32 @@ def test_summary(conn):
     assert s["total"] == 2
     assert s["by_status"]["관심"] == 1 and s["by_status"]["면접"] == 1
     assert s["by_status"]["탈락"] == 0
+
+
+# --- applied_at (이미 지원한 건을 뒤늦게 등록) ---------------------------------
+
+
+def test_add_with_explicit_applied_at(conn):
+    a = db.add_application(conn, "샘플컴퍼니", "백엔드 엔지니어", status="탈락", applied_at="2025-03-14")
+    assert a["applied_at"] == "2025-03-14"  # 오늘이 아니라 실제 지원일
+    assert a["status"] == "탈락"
+
+
+def test_applied_at_defaults_to_today_when_omitted(conn):
+    assert db.add_application(conn, "A", "x", status="지원")["applied_at"] == date.today().isoformat()
+    assert db.add_application(conn, "B", "x")["applied_at"] is None  # 관심은 지원일 없음
+
+
+def test_applied_at_validation(conn):
+    with pytest.raises(db.TrackerError, match="YYYY-MM-DD"):
+        db.add_application(conn, "A", "x", status="지원", applied_at="25.10.09")
+    with pytest.raises(db.TrackerError, match="관심"):
+        db.add_application(conn, "A", "x", status="관심", applied_at="2025-10-09")
+    with pytest.raises(db.TrackerError, match="오늘 이후"):
+        db.add_application(conn, "A", "x", status="지원", applied_at="2999-01-01")
+
+
+def test_applied_at_is_kept_when_status_changes_later(conn):
+    a = db.add_application(conn, "A", "x", status="지원", applied_at="2025-10-09")
+    u = db.update_status(conn, a["id"], "탈락")
+    assert u["applied_at"] == "2025-10-09"  # 상태 변경이 지원일을 덮어쓰지 않는다

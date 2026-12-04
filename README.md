@@ -8,7 +8,7 @@
 
 | 종류 | 이름 | 설명 |
 |---|---|---|
-| Tool | `add_application` | 회사/직무 지원 건 등록 |
+| Tool | `add_application` | 회사/직무 지원 건 등록 (이미 지원한 건은 `applied_at`으로 실제 지원일 지정) |
 | Tool | `update_status` | 상태 변경 (이력 자동 기록) |
 | Tool | `list_applications` | 상태, 회사, 진행 중 여부로 조회 (마감일순) |
 | Tool | `add_event` | 코테, 면접 등 일정 추가 |
@@ -74,6 +74,7 @@
 
 한계:
 - Windows 전용이고, 호출 때 OneNote가 백그라운드로 실행될 수 있습니다. 호출마다 1~2초 걸립니다.
+- 긴 페이지는 한 번에 최대 20,000자까지만 돌려줍니다. 결과의 `next_offset`이 `null`이 아니면 그 값을 `offset`으로 넣어 이어서 읽습니다(`total_chars`는 전체 길이).
 - 이미지, 손글씨, 첨부 파일 내용은 읽지 못하고 `[이미지]` 같은 표시만 나옵니다.
 - 검색은 OneNote 색인 검색에 더해, 색인에 없는 페이지를 직접 읽어 확인합니다(최근 수정순 최대 30개). 그보다 많으면 `partial: true`로 알려줍니다.
 - COM 호출은 PowerShell을 통해 합니다. 이 환경에서는 파이썬 `pywin32`가 OneNote의 이름 해석에서 `TYPE_E_LIBNOTREGISTERED`로 실패했고, PowerShell에서는 같은 호출이 됩니다.
