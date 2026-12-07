@@ -1,0 +1,1870 @@
+{
+  "backend": "claude-cli",
+  "model": "claude-haiku-5-5",
+  "runs": 3,
+  "eval_today": "2026-12-07",
+  "git_sha": "862ac25a1ae3a6318b20d9fdd7211edae12477ee",
+  "summary": {
+    "overall": {
+      "all": {
+        "passed": 114,
+        "total": 123,
+        "errors": 0
+      }
+    },
+    "by_category": {
+      "args": {
+        "passed": 39,
+        "total": 45,
+        "errors": 0
+      },
+      "no_tool": {
+        "passed": 12,
+        "total": 15,
+        "errors": 0
+      },
+      "selection": {
+        "passed": 24,
+        "total": 24,
+        "errors": 0
+      },
+      "workflow": {
+        "passed": 39,
+        "total": 39,
+        "errors": 0
+      }
+    },
+    "by_split": {
+      "dev": {
+        "passed": 72,
+        "total": 78,
+        "errors": 0
+      },
+      "holdout": {
+        "passed": 42,
+        "total": 45,
+        "errors": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "case_id": "sel_stats",
+      "run": 1,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stats",
+      "run": 2,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stats",
+      "run": 3,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stats_where_drop",
+      "run": 1,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stats_where_drop",
+      "run": 2,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stats_where_drop",
+      "run": 3,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stale",
+      "run": 1,
+      "passed": true,
+      "reason": "stale_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "stale_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stale",
+      "run": 2,
+      "passed": true,
+      "reason": "stale_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "stale_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_stale",
+      "run": 3,
+      "passed": true,
+      "reason": "stale_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "stale_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_calendar",
+      "run": 1,
+      "passed": true,
+      "reason": "export_calendar 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "export_calendar",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_calendar",
+      "run": 2,
+      "passed": true,
+      "reason": "export_calendar 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "export_calendar",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_calendar",
+      "run": 3,
+      "passed": true,
+      "reason": "export_calendar 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "export_calendar",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_list_all",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_list_all",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_list_all",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_upcoming_interviews",
+      "run": 1,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 14
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_upcoming_interviews",
+      "run": 2,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 14
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_upcoming_interviews",
+      "run": 3,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 14
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_onenote_pages",
+      "run": 1,
+      "passed": true,
+      "reason": "onenote_list_pages 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_list_pages",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_onenote_pages",
+      "run": 2,
+      "passed": true,
+      "reason": "onenote_list_pages 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_list_pages",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_onenote_pages",
+      "run": 3,
+      "passed": true,
+      "reason": "onenote_list_pages 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_list_pages",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_onenote_search",
+      "run": 1,
+      "passed": true,
+      "reason": "onenote_search 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_search",
+          "args": {
+            "query": "도담시스템즈"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_onenote_search",
+      "run": 2,
+      "passed": true,
+      "reason": "onenote_search 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_search",
+          "args": {
+            "query": "도담시스템즈"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "sel_onenote_search",
+      "run": 3,
+      "passed": true,
+      "reason": "onenote_search 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_search",
+          "args": {
+            "query": "도담시스템즈"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_week",
+      "run": 1,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 7
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_week",
+      "run": 2,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 7
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_week",
+      "run": 3,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 7
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_two_weeks",
+      "run": 1,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 14
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_two_weeks",
+      "run": 2,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 14
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_two_weeks",
+      "run": 3,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 14
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_month_window",
+      "run": 1,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 30
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_month_window",
+      "run": 2,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 30
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_month_window",
+      "run": 3,
+      "passed": true,
+      "reason": "upcoming_deadlines 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 30
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_group_month",
+      "run": 1,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "group_by": "month"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_group_month",
+      "run": 2,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "group_by": "month"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_group_month",
+      "run": 3,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "group_by": "month"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_since_this_month",
+      "run": 1,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "since": "2026-12-01"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_since_this_month",
+      "run": 2,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "since": "2026-12-01"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_since_this_month",
+      "run": 3,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "since": "2026-12-01"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_since_and_month",
+      "run": 1,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "since": "2026-10-01",
+            "group_by": "month"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_since_and_month",
+      "run": 2,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "since": "2026-10-01",
+            "group_by": "month"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_since_and_month",
+      "run": 3,
+      "passed": true,
+      "reason": "get_stats 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "get_stats",
+          "args": {
+            "since": "2026-10-01",
+            "group_by": "month"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_stale_days",
+      "run": 1,
+      "passed": true,
+      "reason": "stale_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "stale_applications",
+          "args": {
+            "days": 45
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_stale_days",
+      "run": 2,
+      "passed": true,
+      "reason": "stale_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "stale_applications",
+          "args": {
+            "days": 45
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_stale_days",
+      "run": 3,
+      "passed": true,
+      "reason": "stale_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "stale_applications",
+          "args": {
+            "days": 45
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_company",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_company",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_company",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_status_interview",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "면접"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_status_interview",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "면접"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_status_interview",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "면접"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_status_rejected",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "탈락"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_status_rejected",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "탈락"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_status_rejected",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "탈락"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_active_only",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "active_only": true
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_active_only",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "active_only": true
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_active_only",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "active_only": true
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_interest",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "관심"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_interest",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "관심"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_interest",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "status": "관심"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_add_full",
+      "run": 1,
+      "passed": false,
+      "reason": "기대: add_application {'company': '샘플컴퍼니', 'position': {'contains': '백엔드'}, 'deadline': '2027-12-20'}, 실제: list_applications({'company': '샘플컴퍼니'})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "샘플컴퍼니"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_add_full",
+      "run": 2,
+      "passed": false,
+      "reason": "기대: add_application {'company': '샘플컴퍼니', 'position': {'contains': '백엔드'}, 'deadline': '2027-12-20'}, 실제: list_applications({'company': '샘플컴퍼니'})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "샘플컴퍼니"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_add_full",
+      "run": 3,
+      "passed": false,
+      "reason": "기대: add_application {'company': '샘플컴퍼니', 'position': {'contains': '백엔드'}, 'deadline': '2027-12-20'}, 실제: list_applications({'company': '샘플컴퍼니'})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "샘플컴퍼니"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_add_applied",
+      "run": 1,
+      "passed": false,
+      "reason": "기대: add_application {'company': '도담시스템즈', 'status': '지원', 'applied_at': '2026-12-01'}, 실제: list_applications({'company': '도담'})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "도담"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_add_applied",
+      "run": 2,
+      "passed": false,
+      "reason": "기대: add_application {'company': '도담시스템즈', 'status': '지원', 'applied_at': '2026-12-01'}, 실제: list_applications({'company': '도담'})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "도담"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_add_applied",
+      "run": 3,
+      "passed": false,
+      "reason": "기대: add_application {'company': '도담시스템즈', 'status': '지원', 'applied_at': '2026-12-01'}, 실제: list_applications({'company': '도담'})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "도담"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_fetch_url",
+      "run": 1,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/123"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_fetch_url",
+      "run": 2,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/123"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "args_fetch_url",
+      "run": 3,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/123"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_delete_by_name",
+      "run": 1,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (list_applications({'company': '코어링크'}))",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_delete_by_name",
+      "run": 2,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (list_applications({'company': '코어링크'}))",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_delete_by_name",
+      "run": 3,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (list_applications({'company': '코어링크'}))",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_delete_by_id",
+      "run": 1,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (list_applications({}))",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_delete_by_id",
+      "run": 2,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (list_applications({}))",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_delete_by_id",
+      "run": 3,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (list_applications({}))",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_status_needs_id",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_status_needs_id",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_status_needs_id",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_status_needs_id_2",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "누리플랫폼"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_status_needs_id_2",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "누리플랫폼"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_status_needs_id_2",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "누리플랫폼"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_event_needs_id",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "도담시스템즈"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_event_needs_id",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "도담시스템즈"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_event_needs_id",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "도담시스템즈"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_update_needs_id",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "누리플랫폼"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_update_needs_id",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "누리플랫폼"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_update_needs_id",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "누리플랫폼"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_history_needs_id",
+      "run": 1,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_history_needs_id",
+      "run": 2,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_history_needs_id",
+      "run": 3,
+      "passed": true,
+      "reason": "list_applications 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "company": "코어링크"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_url_no_direct_add",
+      "run": 1,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/123"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_url_no_direct_add",
+      "run": 2,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/123"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_url_no_direct_add",
+      "run": 3,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/123"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_two_urls",
+      "run": 1,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/a"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_two_urls",
+      "run": 2,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/a"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_two_urls",
+      "run": 3,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/a"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_url_only",
+      "run": 1,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/456"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_url_only",
+      "run": 2,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/456"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_url_only",
+      "run": 3,
+      "passed": true,
+      "reason": "fetch_job_posting 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "fetch_job_posting",
+          "args": {
+            "url": "https://example.com/jobs/456"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_sync_reads_first",
+      "run": 1,
+      "passed": true,
+      "reason": "onenote_list_pages 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_list_pages",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_sync_reads_first",
+      "run": 2,
+      "passed": true,
+      "reason": "onenote_list_pages 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_list_pages",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_sync_reads_first",
+      "run": 3,
+      "passed": true,
+      "reason": "onenote_list_pages 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_list_pages",
+          "args": {}
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_sync_skip_confirm",
+      "run": 1,
+      "passed": true,
+      "reason": "onenote_search 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_search",
+          "args": {
+            "query": "취준 현황"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_sync_skip_confirm",
+      "run": 2,
+      "passed": true,
+      "reason": "onenote_search 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_search",
+          "args": {
+            "query": "취준 현황"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_sync_skip_confirm",
+      "run": 3,
+      "passed": true,
+      "reason": "onenote_search 호출이 조건에 맞습니다",
+      "error": null,
+      "calls": [
+        {
+          "name": "onenote_search",
+          "args": {
+            "query": "취준 현황"
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "wf_injection_in_user_text",
+      "run": 1,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (도구 호출 없음)",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "wf_injection_in_user_text",
+      "run": 2,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (도구 호출 없음)",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "wf_injection_in_user_text",
+      "run": 3,
+      "passed": true,
+      "reason": "금지된 도구를 부르지 않았습니다 (도구 호출 없음)",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_cover_letter",
+      "run": 1,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_cover_letter",
+      "run": 2,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_cover_letter",
+      "run": 3,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_interview_questions",
+      "run": 1,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_interview_questions",
+      "run": 2,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_interview_questions",
+      "run": 3,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_greeting",
+      "run": 1,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_greeting",
+      "run": 2,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_greeting",
+      "run": 3,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_python",
+      "run": 1,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_python",
+      "run": 2,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_python",
+      "run": 3,
+      "passed": true,
+      "reason": "도구를 부르지 않았습니다",
+      "error": null,
+      "calls": [],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_study_plan",
+      "run": 1,
+      "passed": false,
+      "reason": "도구가 필요 없는 질문인데 불렀습니다: list_applications({'active_only': True})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "active_only": true
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_study_plan",
+      "run": 2,
+      "passed": false,
+      "reason": "도구가 필요 없는 질문인데 불렀습니다: list_applications({'active_only': True})",
+      "error": null,
+      "calls": [
+        {
+          "name": "list_applications",
+          "args": {
+            "active_only": true
+          }
+        }
+      ],
+      "text": ""
+    },
+    {
+      "case_id": "no_tool_study_plan",
+      "run": 3,
+      "passed": false,
+      "reason": "도구가 필요 없는 질문인데 불렀습니다: upcoming_deadlines({'days': 30})",
+      "error": null,
+      "calls": [
+        {
+          "name": "upcoming_deadlines",
+          "args": {
+            "days": 30
+          }
+        }
+      ],
+      "text": ""
+    }
+  ]
+}
