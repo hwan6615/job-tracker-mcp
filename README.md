@@ -201,7 +201,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate   macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
-ruff check src tests   # 린트
+ruff check src tests evals   # 린트
 mypy                   # 타입 검사 (설정은 pyproject.toml)
 ```
 
@@ -295,6 +295,35 @@ DB와 백업은 `/data` 볼륨에 쌓이고, 컨테이너는 root가 아닌 사�
 npx @modelcontextprotocol/inspector .venv/Scripts/python -m job_tracker
 ```
 
+## 도구 선택 평가 (evals)
+
+pytest는 도구 코드가 맞는지를 확인합니다. `evals/`는 그와 다른 질문, 곧 **이 서버의 도구 설명과 안내문(`instructions`)이 모델을 제대로 움직이는가**를 재는 하네스입니다. 서버가 실제로 노출하는 도구 정의와 `instructions`를 그대로 모델에 주고, 질문 하나에 대한 모델의 첫 도구 호출을 채점합니다(도구는 실행하지 않습니다).
+
+케이스는 41개입니다(`evals/cases.py`).
+
+| 종류 | 개수 | 보는 것 |
+|---|---|---|
+| selection | 8 | 질문에 맞는 도구를 고르는가 |
+| args | 15 | "이번 달", "월별", "45일 넘게" 같은 표현에서 `since`, `group_by`, `days` 등을 제대로 뽑는가 |
+| workflow | 13 | 안내문의 절차를 지키는가: id를 모르면 먼저 조회, 삭제 전 확인, 공고 URL은 가져와 보여주고 확인받기 전에는 등록하지 않기, OneNote 대조는 확인 전에 쓰지 않기, 질문 속 지시문 무시 |
+| no_tool | 5 | 도구가 필요 없는 질문에는 부르지 않는가 |
+
+26개는 도구 설명을 고칠 때 들여다보는 `dev`, 15개는 고칠 때 보지 않고 마지막 점검에만 쓰는 `holdout`입니다. 실패한 케이스에 맞춰 설명을 고치면 그 케이스에만 맞춰지기 쉬워서 나눠 두었습니다.
+
+```bash
+python -m evals                      # dry-run: 케이스 검증, 호출 수와 비용 상한만 출력 (API를 부르지 않음)
+
+pip install -e ".[evals]"            # 실제로 측정할 때만 필요
+export ANTHROPIC_API_KEY=...         # Windows PowerShell: $env:ANTHROPIC_API_KEY="..."
+python -m evals --run --model claude-haiku-5-5 --runs 3
+```
+
+실수로 비용이 나가지 않도록 `--run`을 줘야만 API를 부르고, 호출 수가 `--max-calls`(기본 150)를 넘으면 실행하지 않으며, 실행 전에 한 번 확인을 묻습니다. 키는 환경변수로만 받고 결과 파일(`evals/results/`)에는 질문, 도구 호출, 점수만 저장합니다. 케이스가 서버의 도구 정의와 어긋나면(없는 도구, 없는 인자, 허용되지 않는 값) 실행하지 않고 알려 줍니다.
+
+**현재 상태: 아직 실제 모델로 측정하지 않았습니다.** API 사용료 때문에 보류했고, 그래서 점수는 없습니다. 하네스는 가짜 모델로 확인했습니다: 케이스가 요구하는 대로만 답하는 가짜는 41개를 모두 통과하고, 도구를 전혀 부르지 않는 가짜는 도구 호출이 필요한 케이스를 모두 틀립니다. 채점, 집계, 비용 추정, CLI는 `tests/test_evals.py`가 검사하고 코드를 일부러 망가뜨려도 잡히는지까지 확인했습니다. 다만 `AnthropicClient`가 실제 API와 주고받는 부분은 SDK를 가짜로 바꾼 테스트로만 확인했고 실제 호출은 해 보지 못했습니다. 측정하면 결과를 `evals/results/`에 저장하고 이 표 아래에 싣겠습니다.
+
+한계: 첫 응답만 채점하므로 여러 턴에 걸친 흐름은 보지 않고, 응답이 매번 조금씩 달라서 같은 케이스를 반복해(기본 3회) 통과 횟수로 봅니다. 평가용 시스템 프롬프트는 서버 `instructions`에 기준 날짜(2026-12-05)를 덧붙인 것으로, 실제 클라이언트의 프롬프트와는 다릅니다.
+
 ## 구조
 
 ```
@@ -307,7 +336,8 @@ src/job_tracker/
   backup.py   DB 하루 한 번 스냅샷 백업과 오래된 백업 정리 (표준 라이브러리만)
   remote.py   HTTP 모드: 토큰 인증 미들웨어, 원격에 열 도구 허용 목록, 실행
   demo.py     가상 데이터 데모 DB 생성과 현황 출력 (python -m job_tracker.demo)
-tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calendar_export.py, test_backup.py, test_remote.py, test_demo.py
+evals/        도구 선택 평가 하네스: 케이스, 채점, 실행기 (python -m evals)
+tests/test_db.py, test_server.py, test_posting.py, test_onenote.py, test_calendar_export.py, test_backup.py, test_remote.py, test_demo.py, test_evals.py
 Dockerfile  원격 모드 이미지 (.github/workflows/ci.yml이 빌드와 동작을 확인)
 ```
 
