@@ -114,7 +114,7 @@ claude mcp add --env JOB_TRACKER_DB="<demo-tracker.db의 절대 경로>" --trans
 사용자는 자연어로 말하고, Claude가 알맞은 도구를 골라 부릅니다. 데이터를 읽고 쓰는 것은 서버입니다(아래는 로컬 실행 기준이고, [원격 서버](#원격-서버-http)에서는 OneNote, 공고 가져오기, 캘린더 내보내기가 빠집니다).
 
 ```mermaid
-flowchart LR
+flowchart TB
     U([사용자]) <-->|자연어| C["Claude<br/>(MCP 클라이언트)"]
     C <-->|"MCP 도구 호출"| S["job-tracker<br/>MCP 서버"]
     W["채용공고 페이지"] -->|fetch_job_posting| S
@@ -127,6 +127,7 @@ flowchart LR
 저장하기 전에 사용자 확인을 받는 흐름은 이렇습니다. 공고 URL을 붙여넣었을 때의 예입니다.
 
 ```mermaid
+%%{init: {"sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor U as 사용자
     participant C as Claude
