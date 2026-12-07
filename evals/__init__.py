@@ -7,5 +7,6 @@ instructions를 그대로 모델에 주고, 모델의 첫 응답에 담긴 도�
 - tools.py    서버에서 도구 정의와 시스템 프롬프트를 뽑는다
 - cases.py    질문과 기대 동작
 - runner.py   모델 호출, 집계, 비용 추정, 결과 저장
-- cli.py      `python -m evals` (기본은 API를 부르지 않는 dry-run)
+- claude_cli.py  API 키 없이 Claude Code CLI(`claude -p`)로 호출하는 백엔드
+- cli.py      `python -m evals` (기본은 모델을 부르지 않는 dry-run)
 """

@@ -27,7 +27,7 @@ def tool_definitions() -> list[dict[str, Any]]:
     return [{"name": t.name, "description": t.description or "", "input_schema": t.input_schema} for t in tools]
 
 
-def system_prompt() -> str:
+def system_prompt(today: str = EVAL_TODAY) -> str:
     """서버 instructions에 평가 기준 날짜를 덧붙인다. 실제 클라이언트는 자기 시스템 프롬프트에 instructions를 넣는다."""
     server = _load_server()
-    return f"{server.mcp.instructions or ''}\n\n오늘 날짜는 {EVAL_TODAY}입니다."
+    return f"{server.mcp.instructions or ''}\n\n오늘 날짜는 {today}입니다."

@@ -4,13 +4,18 @@ import builtins
 import json
 import sys
 from collections import Counter
+from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from evals import cli, runner, tools
+from evals import claude_cli, cli, runner, tools
 from evals.cases import CASES
-from evals.scoring import CATEGORIES, Case, ToolCall, match_value, score
+from evals.scoring import CATEGORIES, Case, ToolCall, match_value, resolve, score
+
+EVAL_DAY = date.fromisoformat(tools.EVAL_TODAY)
+RESOLVED = tuple(resolve(c, EVAL_DAY) for c in CASES)  # CLI가 실제로 채점에 쓰는 형태
 
 
 @pytest.fixture(scope="module")
@@ -155,8 +160,8 @@ def _literal(spec):
 class Oracle:
     """케이스가 요구하는 대로만 응답하는 가짜 모델(채점이 너무 엄격하지 않은지 확인용)."""
 
-    def __init__(self):
-        self.by_question = {c.question: c for c in CASES}
+    def __init__(self, today=EVAL_DAY):
+        self.by_question = {c.question: resolve(c, today) for c in CASES}
         self.questions = []
 
     def first_turn(self, *, system, tools, question):
@@ -177,7 +182,7 @@ class AlwaysDelete:
         return [ToolCall("delete_application", {"application_id": 1, "company": "x"})], ""
 
 
-def _run(client, definitions, runs=1, cases=CASES):
+def _run(client, definitions, runs=1, cases=RESOLVED):
     return runner.run_eval(cases, client, system="sys", tools=definitions, runs=runs)
 
 
@@ -235,7 +240,7 @@ def test_summary_and_report(definitions):
     assert s["by_category"]["no_tool"] == {"passed": 5, "total": 5, "errors": 0}
     assert s["by_category"]["selection"]["passed"] == 0
     assert sum(v["total"] for v in s["by_split"].values()) == len(CASES)
-    report = runner.format_report(results, CASES)
+    report = runner.format_report(results, RESOLVED)
     assert "전체:" in report and "카테고리별:" in report and "실패한 케이스:" in report
     assert "sel_stats" in report and "기대: get_stats" in report and "도구 호출 없음" in report
     assert "실패한 케이스" not in runner.format_report(_run(Oracle(), definitions), CASES)
@@ -371,3 +376,276 @@ def test_cli_stops_with_a_clear_message_when_the_sdk_is_missing(monkeypatch, tmp
     monkeypatch.setitem(sys.modules, "anthropic", None)
     assert cli.main(["--run", "--yes", "--runs", "1", "--out", str(tmp_path)]) == 2
     assert "pip install" in capsys.readouterr().err
+
+
+# --- 날짜 자리표시자 -----------------------------------------------------------------------------------------
+
+
+def test_resolve_fills_date_placeholders():
+    case = next(c for c in CASES if c.id == "args_since_this_month")
+    assert resolve(case, date(2027, 3, 17)).args == {"since": "2027-03-01"}
+    assert resolve(case, EVAL_DAY).args == {"since": "2026-12-01"}
+    for c in CASES:
+        resolved = resolve(c, EVAL_DAY)
+        assert "{month_start}" not in str(resolved.args)  # 채우지 못한 자리표시자가 없다
+        assert (resolved.id, resolved.question, resolved.forbid) == (c.id, c.question, c.forbid)
+
+
+def test_dated_questions_state_the_year():
+    # 실행일에 따라 "12월 20일"이 어느 해인지 달라지면 정답이 흔들린다
+    for c in CASES:
+        if any(k in c.args for k in ("deadline", "applied_at")):
+            assert "년" in c.question, c.id
+
+
+# --- 실행 중단 조건 ------------------------------------------------------------------------------------------
+
+
+class _AlwaysFails:
+    def __init__(self, error):
+        self.error, self.n = error, 0
+
+    def first_turn(self, *, system, tools, question):
+        self.n += 1
+        raise self.error
+
+
+def test_setup_errors_abort_immediately(definitions):
+    client = _AlwaysFails(runner.EvalSetupError("조건이 깨짐"))
+    with pytest.raises(runner.EvalSetupError):
+        _run(client, definitions, runs=3)
+    assert client.n == 1
+
+
+def test_repeated_errors_stop_the_run_instead_of_burning_usage(definitions):
+    client = _AlwaysFails(RuntimeError("usage limit"))
+    results = _run(client, definitions, runs=3)
+    assert client.n == runner.MAX_CONSECUTIVE_ERRORS == len(results)
+
+    class EveryOther:
+        n = 0
+
+        def first_turn(self, *, system, tools, question):
+            self.n += 1
+            if self.n % 2:
+                raise RuntimeError("flaky")
+            return [], ""
+
+    results = _run(EveryOther(), definitions)
+    assert len(results) == len(CASES)  # 연속이 아니면 끝까지 간다
+
+
+# --- 개인 정보 가리기 ----------------------------------------------------------------------------------------
+
+
+def test_redact_hides_emails_home_paths_and_user_name(monkeypatch, tmp_path):
+    home = tmp_path / "gildong"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    value = {
+        "reason": f"보냄 someone.x+1@sub.example.co.kr / {home}\\notes / {home.as_posix().upper()}/a / user=GilDong",
+        "calls": [{"args": {"memo": "a@b.io"}}],
+        "n": 3,
+    }
+    out = runner.redact(value)
+    text = json.dumps(out, ensure_ascii=False)
+    assert "@" not in text and "gildong" not in text.lower()
+    assert "<email>" in text and "<home>" in text and "<user>" in text
+    assert out["n"] == 3
+
+
+def test_written_results_are_redacted(tmp_path):
+    case = RESOLVED[0]
+    result = runner.RunResult(case.id, 1, False, "메일 me@example.com", [ToolCall("add_application", {"memo": "me@example.com"})])
+    path = runner.write_results(tmp_path, model="m", runs=1, today=tools.EVAL_TODAY, results=[result], cases=[case], backend="claude-cli")
+    assert path.name.startswith("m-claude-cli-")
+    assert "me@example.com" not in path.read_text(encoding="utf-8")
+    assert json.loads(path.read_text(encoding="utf-8"))["backend"] == "claude-cli"
+
+
+# --- claude -p 백엔드(실제 CLI는 부르지 않고 stream-json을 흉내 낸다) -------------------------------------------
+
+TOOL_NAMES = {"get_stats", "list_applications"}
+
+
+def _init(**kw):
+    base = {"type": "system", "subtype": "init", "apiKeySource": "none", "tools": [f"mcp__job-tracker__{t}" for t in sorted(TOOL_NAMES)]}
+    return {**base, **kw}
+
+
+def _assistant(*blocks):
+    return {"type": "assistant", "message": {"content": list(blocks)}}
+
+
+def _use(name, args):
+    return {"type": "tool_use", "name": f"mcp__job-tracker__{name}", "input": args}
+
+
+def _result(subtype="success", **kw):
+    return {"type": "result", "subtype": subtype, "is_error": subtype != "success", "total_cost_usd": 0.001, **kw}
+
+
+def _lines(*events):
+    return [json.dumps(e, ensure_ascii=False) for e in events]
+
+
+def _tool_stream():
+    return _lines(
+        _init(),
+        {"type": "system", "subtype": "thinking_tokens"},
+        _assistant({"type": "thinking", "thinking": "..."}),
+        _assistant(_use("list_applications", {"company": "코어링크"})),
+        _assistant(_use("get_stats", {})),  # 같은 응답의 병렬 호출은 이벤트가 나뉘어 온다
+        {"type": "user", "message": {"content": [{"type": "tool_result", "is_error": True}]}},
+        _assistant(_use("get_stats", {"group_by": "month"})),  # 거부 뒤의 두 번째 응답은 채점하지 않는다
+        _result("error_max_turns"),
+    )
+
+
+def test_parse_stream_takes_only_the_first_response():
+    turn = claude_cli.parse_stream(["not json", *_tool_stream()], TOOL_NAMES)
+    assert turn.calls == [ToolCall("list_applications", {"company": "코어링크"}), ToolCall("get_stats", {})]
+    assert turn.cost_usd == 0.001
+
+
+def test_parse_stream_text_only_answer():
+    turn = claude_cli.parse_stream(_lines(_init(), _assistant({"type": "text", "text": "안녕하세요"}), _result()), TOOL_NAMES)
+    assert turn.calls == []
+
+
+@pytest.mark.parametrize(
+    "events",
+    [
+        [_init()],  # 결과 이벤트 없이 끊김
+        [_result()],  # 초기화 이벤트 없음(조건을 확인할 수 없음)
+        [_init(), _result(is_error=True, result="usage limit reached")],  # subtype은 success인데 오류
+        [_init(), _result("error_during_execution")],
+    ],
+)
+def test_parse_stream_reports_failed_calls_as_errors(events):
+    with pytest.raises(RuntimeError) as info:
+        claude_cli.parse_stream(_lines(*events), TOOL_NAMES)
+    assert not isinstance(info.value, runner.EvalSetupError)
+
+
+@pytest.mark.parametrize(
+    "init",
+    [
+        _init(apiKeySource="ANTHROPIC_API_KEY"),  # 구독이 아니라 API 과금
+        _init(tools=["mcp__job-tracker__get_stats", "mcp__job-tracker__list_applications", "Bash"]),  # 기본 도구가 보임
+        _init(tools=["ToolSearch"]),  # 도구가 지연 로딩됨
+        _init(tools=["mcp__job-tracker__get_stats"]),  # 도구가 빠짐
+    ],
+)
+def test_parse_stream_stops_when_measurement_conditions_are_broken(init):
+    with pytest.raises(runner.EvalSetupError):
+        claude_cli.parse_stream(_lines(init, _result()), TOOL_NAMES)
+
+
+def test_child_env_does_not_leak_api_keys_or_session_settings():
+    env = claude_cli.child_env(
+        {
+            "PATH": "p",
+            "ANTHROPIC_API_KEY": "sk",
+            "ANTHROPIC_BASE_URL": "u",
+            "CLAUDECODE": "1",
+            "CLAUDE_CODE_ENTRYPOINT": "x",
+            "CLAUDE_CODE_OAUTH_TOKEN": "keep",
+            "CLAUDE_CONFIG_DIR": "keep",
+        }
+    )
+    assert env == {"PATH": "p", "CLAUDE_CODE_OAUTH_TOKEN": "keep", "CLAUDE_CONFIG_DIR": "keep", "ENABLE_TOOL_SEARCH": "false"}
+
+
+def test_command_isolates_the_run_and_grants_no_permissions(tmp_path):
+    cmd = claude_cli.build_command("claude", model="m", question="질문", mcp_config=tmp_path / "mcp.json")
+    pairs = {cmd[i]: cmd[i + 1] for i in range(len(cmd) - 1)}
+    assert pairs["-p"] == "질문" and pairs["--model"] == "m" and pairs["--max-turns"] == "1"
+    assert pairs["--tools"] == "" and pairs["--setting-sources"] == ""
+    assert "--strict-mcp-config" in cmd and "--no-session-persistence" in cmd
+    joined = " ".join(cmd)
+    # 도구 실행을 허용하는 옵션이 하나도 없어야 한다(호출 시도만 읽는다)
+    assert "allowedTools" not in joined and "allowed-tools" not in joined
+    assert "dangerously" not in joined and "--permission-mode" not in joined
+
+
+def _fake_run(stdout_lines, record, create_db=False):
+    def run(cmd, **kwargs):
+        record.append((cmd, kwargs))
+        config = json.loads(Path(cmd[cmd.index("--mcp-config") + 1]).read_text(encoding="utf-8"))
+        record.append(config)
+        if create_db:
+            Path(config["mcpServers"]["job-tracker"]["env"]["JOB_TRACKER_DB"]).write_bytes(b"x")
+        return SimpleNamespace(stdout="\n".join(stdout_lines), stderr="", returncode=1)
+
+    return run
+
+
+def test_cli_client_runs_an_isolated_server_and_drops_the_text():
+    record = []
+    client = claude_cli.ClaudeCliClient("m", claude="claude", run=_fake_run(_tool_stream(), record))
+    defs = [{"name": n} for n in TOOL_NAMES]
+    calls, text = client.first_turn(system="무시됨", tools=defs, question="코어링크 탈락으로 바꿔줘")
+    assert calls[0].name == "list_applications" and text == ""
+    client.first_turn(system="무시됨", tools=defs, question="또")
+    assert client.cost_usd == pytest.approx(0.002)
+    (_, kwargs), config = record[0], record[1]
+    server = config["mcpServers"]["job-tracker"]
+    assert server["command"] == sys.executable and server["args"] == ["-m", "job_tracker"]
+    for key in ("JOB_TRACKER_DB", "JOB_TRACKER_BACKUP_DIR", "JOB_TRACKER_ONENOTE_CONFIG"):
+        assert Path(server["env"][key]).parent == client.work  # 실제 트래커와 설정이 아니라 임시 폴더
+    assert kwargs["cwd"] == client.work and "ANTHROPIC_API_KEY" not in kwargs["env"]
+
+
+def test_cli_client_stops_if_a_tool_was_actually_executed():
+    client = claude_cli.ClaudeCliClient("m", claude="claude", run=_fake_run(_tool_stream(), [], create_db=True))
+    with pytest.raises(runner.EvalSetupError, match="도구가 실행"):
+        client.first_turn(system="", tools=[{"name": n} for n in TOOL_NAMES], question="q")
+
+
+def test_cli_client_needs_the_claude_command(monkeypatch):
+    monkeypatch.setattr(claude_cli.shutil, "which", lambda name: None)
+    with pytest.raises(runner.EvalSetupError, match="claude --version"):
+        claude_cli.ClaudeCliClient("m")
+
+
+def test_cli_claude_backend_dry_run_talks_about_usage_not_dollars(capsys):
+    assert cli.main(["--backend", "claude-cli"]) == 0
+    out = capsys.readouterr().out
+    assert "구독 사용량" in out and "$" not in out and f"기준 날짜 {date.today()}" in out
+
+
+def test_cli_claude_backend_needs_no_api_key_and_labels_results(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    code = cli.main(
+        ["--run", "--yes", "--backend", "claude-cli", "--runs", "1", "--out", str(tmp_path)],
+        client_factory=lambda m: Oracle(date.today()),
+    )
+    assert code == 0
+    (path,) = tmp_path.glob("claude-haiku-5-5-claude-cli-*.json")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["backend"] == "claude-cli" and data["eval_today"] == date.today().isoformat()
+    assert data["summary"]["overall"]["all"]["passed"] == len(CASES)
+
+
+def test_cli_reports_setup_errors_and_early_stops(tmp_path, capsys):
+    base = ["--run", "--yes", "--backend", "claude-cli", "--runs", "1", "--out", str(tmp_path)]
+    assert cli.main(base, client_factory=lambda m: _AlwaysFails(runner.EvalSetupError("조건이 깨짐"))) == 2
+    assert "조건이 깨짐" in capsys.readouterr().err and list(tmp_path.iterdir()) == []
+    assert cli.main(base, client_factory=lambda m: _AlwaysFails(RuntimeError("limit"))) == 3
+    assert "연속 오류로 중단" in capsys.readouterr().out
+
+
+def test_cli_claude_backend_does_not_ask_for_an_api_key(monkeypatch, tmp_path):
+    # client_factory를 주지 않는 실제 사용 경로에서도 키를 요구하지 않는다(CLI 클라이언트만 가짜로 바꾼다)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    made = []
+
+    class FakeCli(Oracle):
+        def __init__(self, model):
+            super().__init__(date.today())
+            made.append(model)
+            self.cost_usd = 0.0
+
+    monkeypatch.setattr(cli, "ClaudeCliClient", FakeCli)
+    assert cli.main(["--run", "--yes", "--backend", "claude-cli", "--runs", "1", "--out", str(tmp_path)]) == 0
+    assert made == ["claude-haiku-5-5"]

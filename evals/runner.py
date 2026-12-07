@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from collections import defaultdict
@@ -20,6 +21,7 @@ PRICE_PER_MTOK: dict[str, tuple[float, float]] = {
     "claude-sonnet-5-5": (2.00, 10.00),
 }
 ASSUMED_OUTPUT_TOKENS = 250  # 첫 도구 호출 하나가 나오는 응답의 거친 가정
+MAX_CONSECUTIVE_ERRORS = 3
 
 
 class EvalSetupError(RuntimeError):
@@ -169,18 +171,26 @@ def run_eval(
     runs: int = 1,
     progress: Callable[[str], None] | None = None,
 ) -> list[RunResult]:
+    """케이스를 순서대로 돌린다. 연속 오류가 MAX_CONSECUTIVE_ERRORS번이면 남은 호출을 하지 않고 거기까지만 돌려준다."""
     results: list[RunResult] = []
+    errors_in_a_row = 0
     for case in cases:
         for n in range(1, runs + 1):
             try:
                 calls, text = client.first_turn(system=system, tools=tools, question=case.question)
-            except Exception as e:  # 한 번의 API 오류로 전체 실행을 잃지 않게 기록하고 계속한다
-                results.append(RunResult(case.id, n, False, f"API 오류: {e}", error=str(e)))
+            except EvalSetupError:
+                raise  # 측정 조건 자체가 깨졌다. 계속 부르지 않는다.
+            except Exception as e:  # 한 번의 호출 오류로 전체 실행을 잃지 않게 기록하고 계속한다
+                results.append(RunResult(case.id, n, False, f"호출 오류: {e}", error=str(e)))
+                errors_in_a_row += 1
             else:
                 s = score(case, calls)
                 results.append(RunResult(case.id, n, s.passed, s.reason, calls, text[:500]))
+                errors_in_a_row = 0
             if progress:
                 progress(f"{case.id} #{n}: {'통과' if results[-1].passed else '실패' if not results[-1].error else '오류'}")
+            if errors_in_a_row >= MAX_CONSECUTIVE_ERRORS:
+                return results  # 사용 한도나 인증 문제일 가능성이 크다
     return results
 
 
@@ -267,13 +277,42 @@ def _git_sha() -> str | None:
     return (r.stdout.strip() or None) if r.returncode == 0 else None
 
 
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+
+
+def redact(value: Any) -> Any:
+    """공개 레포에 올릴 수 있는 결과에서 이메일 주소, 홈 폴더 경로, 계정 이름을 가린다(문자열, 목록, dict를 따라간다)."""
+    if isinstance(value, str):
+        home = Path.home()
+        out = _EMAIL.sub("<email>", value)
+        for form in (str(home), home.as_posix()):
+            out = re.sub(re.escape(form), "<home>", out, flags=re.IGNORECASE)
+        if len(home.name) >= 3:
+            out = re.sub(re.escape(home.name), "<user>", out, flags=re.IGNORECASE)
+        return out
+    if isinstance(value, Mapping):
+        return {redact(k): redact(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact(v) for v in value]
+    return value
+
+
 def write_results(
-    out_dir: Path, *, model: str, runs: int, today: str, results: Sequence[RunResult], cases: Sequence[Case]
+    out_dir: Path,
+    *,
+    model: str,
+    runs: int,
+    today: str,
+    results: Sequence[RunResult],
+    cases: Sequence[Case],
+    backend: str = "api",
 ) -> Path:
-    """결과를 JSON으로 저장한다. API 키 같은 비밀은 담지 않는다(질문, 도구 호출, 점수만)."""
+    """결과를 JSON으로 저장한다. 질문, 도구 호출, 점수만 담고 개인 정보로 보이는 문자열은 가린다."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{model}-{date.today().isoformat()}.json"
+    tag = "" if backend == "api" else f"-{backend}"
+    path = out_dir / f"{model}{tag}-{date.today().isoformat()}.json"
     payload = {
+        "backend": backend,
         "model": model,
         "runs": runs,
         "eval_today": today,
@@ -292,7 +331,7 @@ def write_results(
             for r in results
         ],
     }
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(redact(payload), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return path
 
 

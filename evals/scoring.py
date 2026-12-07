@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import date
 from typing import Any
 
 CATEGORIES = ("selection", "args", "workflow", "no_tool")
@@ -43,6 +44,12 @@ class Case:
     args: Mapping[str, Any] = field(default_factory=dict)
     forbid: tuple[str, ...] = ()
     note: str = ""
+
+
+def resolve(case: Case, today: date) -> Case:
+    """args의 날짜 자리표시자를 실행 기준일에 맞춰 채운다. {month_start}: 기준일이 속한 달의 1일."""
+    values = {"{month_start}": today.replace(day=1).isoformat()}
+    return replace(case, args={k: values.get(v, v) if isinstance(v, str) else v for k, v in case.args.items()})
 
 
 @dataclass(frozen=True)

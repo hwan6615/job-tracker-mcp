@@ -1,6 +1,7 @@
 """평가 케이스. 회사명은 데모 데이터(python -m job_tracker.demo)에 나오는 가상의 이름만 쓴다.
 
-오늘 날짜는 tools.EVAL_TODAY(2026-12-05)로 고정되어 있어서 "이번 달", "다음 주"의 정답이 정해져 있다.
+API 백엔드는 날짜를 tools.EVAL_TODAY로 고정하고, claude-cli 백엔드는 Claude Code가 실제 날짜를 알려 주므로 실행일을 쓴다.
+그래서 날짜는 질문에 연도까지 적고, "이번 달"처럼 기준일에 따라 달라지는 정답은 자리표시자로 둔다.
 holdout 케이스는 도구 설명이나 안내문을 고칠 때 보지 않는다(고친 내용이 그 케이스에만 맞춰지는 걸 막으려는 것).
 """
 
@@ -57,7 +58,7 @@ CASES: tuple[Case, ...] = (
         "args",
         "holdout",
         tools_any=("get_stats",),
-        args={"since": "2026-12-01"},
+        args={"since": "{month_start}"},  # 실행 기준일에 맞춰 채운다(scoring.resolve)
     ),
     _c(
         "args_since_and_month",
@@ -96,15 +97,15 @@ CASES: tuple[Case, ...] = (
     _c("args_interest", "관심 상태로 쌓아 둔 공고들 보여줘", "args", "dev", tools_any=("list_applications",), args={"status": "관심"}),
     _c(
         "args_add_full",
-        "샘플컴퍼니 백엔드 엔지니어 12월 20일 마감으로 등록해줘",
+        "샘플컴퍼니 백엔드 엔지니어 2027년 12월 20일 마감으로 등록해줘",
         "args",
         "dev",
         tools_any=("add_application",),
-        args={"company": "샘플컴퍼니", "position": {"contains": "백엔드"}, "deadline": "2026-12-20"},
+        args={"company": "샘플컴퍼니", "position": {"contains": "백엔드"}, "deadline": "2027-12-20"},
     ),
     _c(
         "args_add_applied",
-        "도담시스템즈 데이터 엔지니어, 12월 1일에 지원했어. 지원 상태로 등록해줘",
+        "도담시스템즈 데이터 엔지니어, 2026년 12월 1일에 지원했어. 지원 상태로 등록해줘",
         "args",
         "holdout",
         tools_any=("add_application",),
