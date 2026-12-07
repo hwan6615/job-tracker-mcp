@@ -171,16 +171,24 @@ def add_application(
 
 @mcp.tool()
 @user_errors
-def update_status(application_id: int, status: Status, note: str | None = None) -> dict:
+def update_status(application_id: int, status: Status, note: str | None = None, correction: bool = False) -> dict:
     """지원 건의 진행 상태를 변경하고 이력을 남깁니다.
+
+    사용자가 상태를 잘못 입력했다고 하면("잘못 눌렀어", "실수였어", "면접이 아니라 서류통과였어")
+    correction=true로 바로잡으세요. 그냥 상태를 되돌리면 틀린 이력이 남아 통과율이 틀립니다.
+    correction=true는 틀린 이력(바로잡을 상태보다 뒤 단계와 마지막 변경)을 지우며, 결과의 corrected에
+    지운 기록이 나오니 사용자에게 알려주세요. 실제로 전형이 진행되거나 결과가 난 것은 정정이 아니므로
+    correction을 쓰지 마세요. '탈락'으로 남길 건의 단계가 틀렸으면 맞는 단계로 correction=true를 한 뒤
+    다시 '탈락'으로 바꿉니다.
 
     Args:
         application_id: list_applications로 확인한 지원 건 id
         status: 관심, 지원, 서류통과, 코테, 면접, 최종합격, 탈락 중 하나
         note: 변경 사유나 메모 (예: "1차 면접 통과")
+        correction: true면 잘못 입력한 상태를 바로잡습니다(기본 false)
     """
     with database() as c:
-        return db.update_status(c, application_id, status, note)
+        return db.update_status(c, application_id, status, note, correction)
 
 
 @mcp.tool(annotations=ToolAnnotations(destructive_hint=False, idempotent_hint=True))

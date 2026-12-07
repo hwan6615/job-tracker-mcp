@@ -155,10 +155,16 @@ def add_application(
 
 
 def update_status(
-    conn: sqlite3.Connection, application_id: int, status: str, note: str | None = None
+    conn: sqlite3.Connection, application_id: int, status: str, note: str | None = None, correction: bool = False
 ) -> dict:
+    """상태를 바꾸고 이력을 남긴다. correction=True는 잘못 입력한 상태를 바로잡는다(_correct_status).
+
+    단계가 뒤로 갔다고 저절로 실수로 보지는 않는다. 면접 뒤에 코테를 보는 곳처럼 실제로 그럴 수 있다.
+    """
     _check_status(status)
     row = _get(conn, application_id)
+    if correction:
+        return _correct_status(conn, row, status, note)
     if row["status"] == status:
         raise TrackerError(f"이미 '{status}' 상태입니다.")
     now = _now()
@@ -179,6 +185,51 @@ def update_status(
             (application_id, status, note, now),
         )
     return dict(_get(conn, application_id))
+
+
+def _correct_status(conn: sqlite3.Connection, row: sqlite3.Row, status: str, note: str | None) -> dict:
+    """잘못 입력한 이력을 지워서, 처음부터 바르게 입력한 것처럼 만든다.
+
+    통과율은 이력의 가장 높은 단계로 계산하므로 틀린 이력이 남으면 상태를 되돌려도 통계가 틀린다.
+    틀린 것으로 보는 이력: 바로잡을 상태보다 높은 단계 전부, 그리고 마지막 이력(바로잡을 상태와 다를 때).
+    '탈락'은 단계 순서가 없어서 마지막 이력만 본다.
+    """
+    application_id = row["id"]
+    history = conn.execute(
+        "SELECT id, status, changed_at FROM status_history WHERE application_id = ? ORDER BY id", (application_id,)
+    ).fetchall()
+    rank = 0 if status == "관심" else _FUNNEL_RANK.get(status)
+    latest = history[-1]
+    wrong = [
+        h
+        for h in history
+        if (rank is not None and _FUNNEL_RANK.get(h["status"], 0) > rank) or (h["id"] == latest["id"] and h["status"] != status)
+    ]
+    if not wrong:
+        raise TrackerError(f"바로잡을 기록이 없습니다. 이미 '{status}' 상태이고 그보다 뒤 단계의 이력도 없습니다.")
+    with conn:
+        for h in wrong:
+            # 첫 이력은 '등록' 기록이다(stale_applications가 활동에서 뺀다). 지우지 않고 상태만 고친다.
+            if h["id"] == history[0]["id"]:
+                conn.execute("UPDATE status_history SET status = ? WHERE id = ?", (status, h["id"]))
+            else:
+                conn.execute("DELETE FROM status_history WHERE id = ?", (h["id"],))
+        last = conn.execute(
+            "SELECT status FROM status_history WHERE application_id = ? ORDER BY id DESC LIMIT 1", (application_id,)
+        ).fetchone()[0]
+        if last != status:
+            # 시각은 잘못 입력했던 때를 그대로 쓴다. 지금 시각을 쓰면 오타를 고친 것이 새 소식처럼 보인다.
+            conn.execute(
+                "INSERT INTO status_history (application_id, status, note, changed_at) VALUES (?,?,?,?)",
+                (application_id, status, note or "정정", latest["changed_at"]),
+            )
+        applied_at = None if status == "관심" else row["applied_at"] or date.today().isoformat()
+        conn.execute(
+            "UPDATE applications SET status = ?, applied_at = ?, updated_at = ? WHERE id = ?",
+            (status, applied_at, _now(), application_id),
+        )
+    removed = [{"status": h["status"], "changed_at": h["changed_at"]} for h in wrong]
+    return {**dict(_get(conn, application_id)), "corrected": removed}
 
 
 def update_application(

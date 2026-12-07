@@ -197,6 +197,22 @@ def test_sync_workflow_registers_rejected_and_accepted_with_stages():
     assert "[패스]는 일부러 지원하지 않은 곳이라 등록하지 않습니다" in w  # 패스는 그대로 제외
 
 
+def test_update_status_correction_via_server(tmp_path, monkeypatch):
+    import asyncio
+
+    monkeypatch.setenv("JOB_TRACKER_DB", str(tmp_path / "t.db"))
+    a = server.add_application("카카오", "백엔드", status="지원")
+    server.update_status(a["id"], "면접")
+    r = _in_new_thread(server.update_status, a["id"], "서류통과", None, True)
+    assert r["status"] == "서류통과" and [c["status"] for c in r["corrected"]] == ["면접"]
+    assert server.get_stats()["stages"][3]["reached"] == 0
+    tool = {t.name: t for t in asyncio.run(server.mcp.list_tools())}["update_status"]
+    assert tool.input_schema["properties"]["correction"]["default"] is False
+    assert "correction" not in tool.input_schema.get("required", [])
+    # 실제 진행을 정정으로 처리하면 이력이 지워지므로, 쓰면 안 되는 경우가 설명에 있어야 한다
+    assert "correction을 쓰지 마세요" in tool.description and "corrected" in tool.description
+
+
 # --- stale_applications ------------------------------------------------------
 
 

@@ -305,10 +305,98 @@ def test_stage_stats_empty(conn):
 
 def test_stage_stats_uses_highest_stage_ever_reached(conn):
     a = _walk(conn, "A", "지원", "서류통과", "코테")
-    db.update_status(conn, a["id"], "서류통과", note="코테 결과 정정")  # 되돌려도 코테에 도달했던 기록은 남는다
+    db.update_status(conn, a["id"], "서류통과")  # 정정이 아니라 그냥 되돌리면 코테에 도달했던 기록은 남는다
     db.update_status(conn, a["id"], "탈락")
     stage = {x["from"]: x for x in db.stage_stats(conn)["stages"]}
     assert stage["코테"]["eliminated"] == 1 and stage["서류통과"]["eliminated"] == 0
+
+
+# --- 잘못 입력한 상태 바로잡기 (update_status correction=True) ----------------
+
+
+def _statuses(conn, app):
+    return [h["status"] for h in db.history(conn, app["id"])]
+
+
+def _reached(conn):
+    return {x["from"]: x["reached"] for x in db.stage_stats(conn)["stages"]}
+
+
+def test_correction_removes_mistaken_stage_from_stats(conn):
+    a = _walk(conn, "A", "지원", "서류통과", "면접")
+    u = db.update_status(conn, a["id"], "서류통과", correction=True)
+    assert u["status"] == "서류통과" and _statuses(conn, a) == ["지원", "서류통과"]
+    assert [c["status"] for c in u["corrected"]] == ["면접"]
+    assert _reached(conn) == {"지원": 1, "서류통과": 1, "코테": 0, "면접": 0}
+
+
+def test_correction_to_a_status_not_yet_in_history_keeps_the_time_of_the_mistake(conn):
+    a = _walk(conn, "A", "지원", "면접")  # 서류통과인데 면접이라고 입력
+    conn.execute("UPDATE status_history SET changed_at = '2026-10-05T09:00:00' WHERE status = '면접'")
+    db.update_status(conn, a["id"], "서류통과", correction=True)
+    last = db.history(conn, a["id"])[-1]
+    assert (last["status"], last["note"], last["changed_at"]) == ("서류통과", "정정", "2026-10-05T09:00:00")
+    assert _reached(conn)["코테"] == 0
+
+
+def test_correction_after_plain_rollback_removes_the_leftover_stage(conn):
+    """이미 그냥 되돌려 놓은 건(현재 상태는 맞고 이력만 틀림)도 고칠 수 있다."""
+    a = _walk(conn, "A", "지원", "서류통과", "면접", "서류통과")
+    db.update_status(conn, a["id"], "서류통과", correction=True)
+    assert _statuses(conn, a) == ["지원", "서류통과", "서류통과"] and _reached(conn)["면접"] == 0
+
+
+def test_correction_removes_several_mistakes_at_once(conn):
+    a = _walk(conn, "A", "지원", "면접", "최종합격")
+    db.update_status(conn, a["id"], "지원", correction=True)
+    assert _statuses(conn, a) == ["지원"] and db.stage_stats(conn)["final_pass"] == 0
+
+
+def test_correction_of_mistaken_rejection(conn):
+    a = _walk(conn, "A", "지원", "서류통과", "탈락")
+    db.update_status(conn, a["id"], "서류통과", correction=True)
+    assert _statuses(conn, a) == ["지원", "서류통과"]
+    assert db.stage_stats(conn)["rejected"] == 0
+
+
+def test_correction_to_rejected_only_replaces_the_last_entry(conn):
+    a = _walk(conn, "A", "지원", "서류통과", "최종합격")  # 최종합격이 아니라 탈락
+    db.update_status(conn, a["id"], "탈락", correction=True)
+    assert _statuses(conn, a) == ["지원", "서류통과", "탈락"]
+    s = db.stage_stats(conn)
+    assert s["final_pass"] == 0 and s["stages"][1]["eliminated"] == 1
+
+
+def test_correction_of_registration_status_rewrites_first_entry(conn):
+    a = db.add_application(conn, "A", "x", status="면접", applied_at="2026-10-01")
+    conn.execute("UPDATE status_history SET changed_at = '2026-11-30T09:00:00'")
+    db.update_status(conn, a["id"], "지원", correction=True)
+    assert [(h["status"], h["note"], h["changed_at"]) for h in db.history(conn, a["id"])] == [("지원", "등록", "2026-11-30T09:00:00")]
+    assert _reached(conn)["서류통과"] == 0
+    # 첫 이력은 여전히 '등록'이라 새 소식으로 세지 않는다
+    assert db.stale_applications(conn, 30, today=date(2026, 12, 5))["stale"][0]["last_activity"] == "2026-10-01"
+
+
+def test_correction_back_to_interest_clears_applied_date(conn):
+    a = _walk(conn, "A", "관심", "지원", "면접")  # 지원한 적 없는데 지원, 면접으로 입력
+    u = db.update_status(conn, a["id"], "관심", correction=True)
+    assert u["applied_at"] is None and _statuses(conn, a) == ["관심"]
+    assert db.stage_stats(conn)["applied"] == 0
+
+
+def test_correction_keeps_the_known_applied_date_and_leaves_others_alone(conn):
+    a = _walk(conn, "A", "지원", "면접", applied_at="2026-09-01")
+    b = _walk(conn, "B", "지원", "면접")
+    u = db.update_status(conn, a["id"], "지원", correction=True)
+    assert u["applied_at"] == "2026-09-01"
+    assert _statuses(conn, b) == ["지원", "면접"]
+
+
+def test_correction_with_nothing_to_fix_is_an_error_and_changes_nothing(conn):
+    a = _walk(conn, "A", "지원", "서류통과")
+    with pytest.raises(db.TrackerError, match="바로잡을 기록이 없습니다"):
+        db.update_status(conn, a["id"], "서류통과", correction=True)
+    assert _statuses(conn, a) == ["지원", "서류통과"]
 
 
 def test_stage_stats_since_filters_by_applied_at(conn):
